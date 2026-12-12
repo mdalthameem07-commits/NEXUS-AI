@@ -1,0 +1,225 @@
+/**
+ * Authentication routes: login, register (Employee default, duplicate-email rejection),
+ * current-user profile lookup, and seeded-account listing for the role switcher.
+ */
+import express from 'express';
+import bcrypt from 'bcryptjs';
+import { getDB } from '../config/db.js';
+import { authenticate, signToken } from '../middleware/auth.js';
+import { toObjectId, validateUserInput } from '../services/validation.service.js';
+
+const router = express.Router();
+
+/**
+ * Helper to enrich a user document with its department name and strip passwordHash.
+ */
+async function formatUserResponse(db, userDoc) {
+  const dept = userDoc.departmentId
+    ? await db.collection('departments').findOne({ _id: userDoc.departmentId })
+    : null;
+
+  return {
+    _id: userDoc._id.toString(),
+    name: userDoc.name,
+    email: userDoc.email,
+    role: userDoc.role,
+    status: userDoc.status,
+    departmentId: userDoc.departmentId ? userDoc.departmentId.toString() : null,
+    departmentName: dept?.name || 'IT Support',
+    notifications: userDoc.notifications || {
+      emailOnReply: true,
+      statusChanges: true,
+      ticketAssigned: true,
+      weeklyDigest: false,
+    },
+    createdAt: userDoc.createdAt,
+  };
+}
+
+/**
+ * GET /api/auth/seeded-accounts
+ * Returns public metadata for seeded accounts so the Landing screen role switcher
+ * displays Employee, Technician(s), and Admin one-click options.
+ */
+router.get('/seeded-accounts', async (_req, res, next) => {
+  try {
+    const db = getDB();
+    const departments = await db.collection('departments').find({}).toArray();
+    const deptMap = new Map(departments.map((d) => [d._id.toString(), d.name]));
+
+    const seededUsers = await db
+      .collection('users')
+      .find(
+        { isSeeded: true, status: 'Active' },
+        { projection: { name: 1, email: 1, role: 1, departmentId: 1 } }
+      )
+      .sort({ role: 1, name: 1 })
+      .toArray();
+
+    res.json({
+      accounts: seededUsers.map((u) => ({
+        _id: u._id.toString(),
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        departmentName: u.departmentId ? (deptMap.get(u.departmentId.toString()) || 'IT Support') : 'IT Support',
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/auth/departments
+ * Public endpoint returning managed departments for the Sign Up form dropdown.
+ */
+router.get('/departments', async (_req, res, next) => {
+  try {
+    const db = getDB();
+    const departments = await db
+      .collection('departments')
+      .find({}, { projection: { name: 1 } })
+      .sort({ name: 1 })
+      .toArray();
+
+    res.json({
+      departments: departments.map((d) => ({ _id: d._id.toString(), name: d.name })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/auth/login
+ * Authenticates any user (seeded or registered) via email + bcrypt password.
+ */
+router.post('/login', async (req, res, next) => {
+  try {
+    const { email, password } = req.body || {};
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required.' });
+    }
+
+    const db = getDB();
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await db.collection('users').findOne({ email: normalizedEmail });
+
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    if (user.status !== 'Active') {
+      return res.status(403).json({ error: 'Your account is inactive. Contact an administrator.' });
+    }
+
+    const passwordMatches = await bcrypt.compare(String(password), user.passwordHash);
+    if (!passwordMatches) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const token = signToken(user);
+    const formattedUser = await formatUserResponse(db, user);
+    res.json({ token, user: formattedUser });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/auth/register
+ * Registers a new user with the Employee role (enforced server-side).
+ * Rejects duplicate emails with 409 Conflict and hashes password with bcrypt.
+ */
+router.post('/register', async (req, res, next) => {
+  try {
+    const db = getDB();
+    const { name, email, password, departmentId } = req.body || {};
+
+    // Resolve department: use provided departmentId or fall back to first seeded department
+    let resolvedDeptId = toObjectId(departmentId);
+    if (!resolvedDeptId) {
+      const defaultDept = await db.collection('departments').findOne({}, { sort: { name: 1 } });
+      if (!defaultDept) {
+        return res.status(400).json({ error: 'No departments are configured yet. Run the seed script first.' });
+      }
+      resolvedDeptId = defaultDept._id;
+    } else {
+      const deptExists = await db.collection('departments').findOne({ _id: resolvedDeptId });
+      if (!deptExists) {
+        return res.status(400).json({ error: 'Selected department does not exist.' });
+      }
+    }
+
+    const validationErrors = validateUserInput({
+      name,
+      email,
+      password,
+      role: 'Employee',
+      departmentId: resolvedDeptId,
+    });
+
+    if (validationErrors.length > 0) {
+      return res.status(400).json({ error: validationErrors[0], errors: validationErrors });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existingUser = await db.collection('users').findOne({ email: normalizedEmail });
+    if (existingUser) {
+      return res.status(409).json({
+        error: 'An account with this email address already exists.',
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(String(password), 10);
+    const now = new Date();
+    const newUserDoc = {
+      name: String(name).trim(),
+      email: normalizedEmail,
+      passwordHash,
+      role: 'Employee', // Always default to Employee; never trust client-supplied role
+      departmentId: resolvedDeptId,
+      status: 'Active',
+      isSeeded: false,
+      notifications: {
+        emailOnReply: true,
+        statusChanges: true,
+        ticketAssigned: true,
+        weeklyDigest: false,
+      },
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const insertResult = await db.collection('users').insertOne(newUserDoc);
+    const createdUser = { ...newUserDoc, _id: insertResult.insertedId };
+    const token = signToken(createdUser);
+    const formattedUser = await formatUserResponse(db, createdUser);
+
+    res.status(201).json({ token, user: formattedUser });
+  } catch (err) {
+    if (err?.code === 11000) {
+      return res.status(409).json({
+        error: 'An account with this email address already exists.',
+      });
+    }
+    next(err);
+  }
+});
+
+/**
+ * GET /api/auth/me
+ * Returns the authenticated user's profile and role claims.
+ */
+router.get('/me', authenticate, async (req, res, next) => {
+  try {
+    const db = getDB();
+    const formattedUser = await formatUserResponse(db, req.user);
+    res.json({ user: formattedUser });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

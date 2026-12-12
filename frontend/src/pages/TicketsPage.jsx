@@ -1,0 +1,1013 @@
+/**
+ * Tickets & Technician Workspace screen (handles both /tickets and /my-tickets).
+ * - Employees see only their own tickets (enforced on server).
+ * - Technicians see the Technician Workspace queue scoped ONLY to tickets assigned to them,
+ *   plus real Remote Access reachability probe, asset-based Run Diagnostics, View Logs, and KB tools.
+ * - Admins see all tickets (with Assignee column & Delete), and can also open Quick Tools.
+ */
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Search,
+  PlusCircle,
+  Terminal,
+  Cpu,
+  FileClock,
+  BookOpen,
+  CheckCircle2,
+  MessageSquarePlus,
+  Trash2,
+  Eye,
+  Wifi,
+  WifiOff,
+  X,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { apiRequest } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { StatusBadge, PriorityBadge } from '../components/Common/StatusBadge';
+import { useToast } from '../components/Common/Toast';
+
+const STATUS_FILTERS = ['All', 'Open', 'In Progress', 'On Hold', 'Resolved'];
+const CATEGORIES = ['All', 'Hardware', 'Software', 'Network', 'Security'];
+const PRIORITIES = ['All', 'High', 'Medium', 'Low'];
+
+function formatAge(dateStr) {
+  const diffMin = Math.max(1, Math.round((Date.now() - new Date(dateStr).getTime()) / 60000));
+  if (diffMin < 60) return `${diffMin}m`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h`;
+  return `${Math.round(diffHr / 24)}d`;
+}
+
+export default function TicketsPage({ mineOnly = false }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { showToast } = useToast();
+
+  const [tickets, setTickets] = useState([]);
+  const [statusCounts, setStatusCounts] = useState({ All: 0, Open: 0, 'In Progress': 0, 'On Hold': 0, Resolved: 0 });
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [priorityFilter, setPriorityFilter] = useState('All');
+  const [unassignedOnly, setUnassignedOnly] = useState(false);
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [loading, setLoading] = useState(true);
+  const [selectedTicketId, setSelectedTicketId] = useState(null);
+  const [technicians, setTechnicians] = useState([]);
+  const [assigningId, setAssigningId] = useState(null);
+
+  // Quick Tools modals (Technician & Admin)
+  const [activeTool, setActiveTool] = useState(null); // 'remote' | 'diagnostics' | 'logs' | 'note'
+  const [assets, setAssets] = useState([]);
+  const [remoteHost, setRemoteHost] = useState('127.0.0.1');
+  const [remotePort, setRemotePort] = useState('5000');
+  const [remoteResult, setRemoteResult] = useState(null);
+  const [probing, setProbing] = useState(false);
+
+  const [selectedAssetId, setSelectedAssetId] = useState('');
+  const [diagReport, setDiagReport] = useState(null);
+  const [runningDiag, setRunningDiag] = useState(false);
+
+  const [toolLogs, setToolLogs] = useState([]);
+  const [noteText, setNoteText] = useState('');
+
+  const isTechnician = user?.role === 'Technician';
+  const isAdmin = user?.role === 'Admin';
+  const canUseTools = isTechnician || isAdmin;
+  const showWorkspaceLayout = isTechnician && !mineOnly;
+
+  const loadTickets = async (targetPage = page) => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({
+        page: String(targetPage),
+        limit: showWorkspaceLayout ? '15' : '15',
+      });
+      if (mineOnly) params.set('mine', 'true');
+      if (isAdmin && unassignedOnly) params.set('unassigned', 'true');
+      if (statusFilter !== 'All') params.set('status', statusFilter);
+      if (categoryFilter !== 'All') params.set('category', categoryFilter);
+      if (priorityFilter !== 'All') params.set('priority', priorityFilter);
+      if (search.trim()) params.set('search', search.trim());
+
+      const res = await apiRequest(`/api/tickets?${params.toString()}`);
+      setTickets(res.tickets || []);
+      setStatusCounts(res.statusCounts || {});
+      setTotal(res.total || 0);
+      setPage(res.page || 1);
+      setTotalPages(res.totalPages || 1);
+      if (!selectedTicketId && res.tickets?.length > 0) {
+        setSelectedTicketId(res.tickets[0]._id);
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to load tickets.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadTickets(1);
+  }, [statusFilter, categoryFilter, priorityFilter, unassignedOnly, mineOnly, user?._id, user?.role]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      apiRequest('/api/tickets/technicians')
+        .then((res) => setTechnicians(res.technicians || []))
+        .catch(() => {});
+    }
+  }, [isAdmin]);
+
+  const handleAssignTicket = async (ticketId, techId) => {
+    setAssigningId(ticketId);
+    try {
+      await apiRequest(`/api/tickets/${ticketId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ assignedTo: techId || null }),
+      });
+      showToast('Ticket assignee updated.', 'success');
+      loadTickets(page);
+    } catch (err) {
+      showToast(err.message || 'Assignment failed.', 'error');
+    } finally {
+      setAssigningId(null);
+    }
+  };
+
+  useEffect(() => {
+    if (canUseTools) {
+      apiRequest('/api/tools/assets')
+        .then((res) => {
+          const list = res.assets || [];
+          setAssets(list);
+          if (list.length > 0) {
+            setSelectedAssetId(list[0]._id);
+            setRemoteHost(list[0].host);
+            setRemotePort(String(list[0].defaultPort || 443));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [canUseTools]);
+
+  useEffect(() => {
+    const toolParam = searchParams.get('tool');
+    if (canUseTools && (toolParam === 'remote' || toolParam === 'diagnostics')) {
+      setActiveTool(toolParam);
+    }
+  }, [searchParams, canUseTools]);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    loadTickets(1);
+  };
+
+  const handleResolveSelected = async () => {
+    const target = tickets.find((t) => t._id === selectedTicketId) || tickets[0];
+    if (!target) return;
+    try {
+      await apiRequest(`/api/tickets/${target._id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'Resolved' }),
+      });
+      showToast(`Ticket ${target.ticketNumber} marked as Resolved.`, 'success');
+      loadTickets(page);
+    } catch (err) {
+      showToast(err.message || 'Could not resolve ticket.', 'error');
+    }
+  };
+
+  const handleAddNoteSubmit = async (e) => {
+    e.preventDefault();
+    const target = tickets.find((t) => t._id === selectedTicketId) || tickets[0];
+    if (!target || !noteText.trim()) return;
+    try {
+      await apiRequest(`/api/tickets/${target._id}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ body: noteText }),
+      });
+      showToast(`Note added to ${target.ticketNumber}.`, 'success');
+      setNoteText('');
+      setActiveTool(null);
+    } catch (err) {
+      showToast(err.message || 'Failed to add note.', 'error');
+    }
+  };
+
+  const handleRemoteAccessProbe = async (e) => {
+    e.preventDefault();
+    setProbing(true);
+    setRemoteResult(null);
+    try {
+      const res = await apiRequest('/api/tools/remote-access', {
+        method: 'POST',
+        body: JSON.stringify({ host: remoteHost, port: Number(remotePort) || 443, timeoutMs: 3000 }),
+      });
+      setRemoteResult(res.result);
+    } catch (err) {
+      showToast(err.message || 'Remote probe failed.', 'error');
+    } finally {
+      setProbing(false);
+    }
+  };
+
+  const handleRunDiagnostics = async () => {
+    if (!selectedAssetId) return;
+    setRunningDiag(true);
+    setDiagReport(null);
+    try {
+      const res = await apiRequest('/api/tools/diagnostics', {
+        method: 'POST',
+        body: JSON.stringify({ assetId: selectedAssetId }),
+      });
+      setDiagReport(res.report);
+    } catch (err) {
+      showToast(err.message || 'Diagnostics run failed.', 'error');
+    } finally {
+      setRunningDiag(false);
+    }
+  };
+
+  const openLogsModal = async () => {
+    setActiveTool('logs');
+    try {
+      const res = await apiRequest('/api/tools/logs');
+      setToolLogs(res.logs || []);
+    } catch (err) {
+      showToast(err.message || 'Unable to load logs.', 'error');
+    }
+  };
+
+  const handleDeleteTicket = async (ticket) => {
+    if (!window.confirm(`Delete ticket ${ticket.ticketNumber}?`)) return;
+    try {
+      await apiRequest(`/api/tickets/${ticket._id}`, { method: 'DELETE' });
+      showToast(`Ticket ${ticket.ticketNumber} deleted.`, 'success');
+      loadTickets(page);
+    } catch (err) {
+      showToast(err.message || 'Delete failed.', 'error');
+    }
+  };
+
+  const selectedAsset = assets.find((a) => a._id === selectedAssetId);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: 700 }}>
+            {showWorkspaceLayout
+              ? 'Technician Workspace'
+              : isTechnician
+                ? 'My Assigned Tasks'
+                : user?.role === 'Employee'
+                  ? 'My Submitted Tickets'
+                  : mineOnly
+                    ? 'My Tickets'
+                    : 'All System Tickets'}
+          </h1>
+          <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginTop: 3 }}>
+            {showWorkspaceLayout
+              ? `Manage and resolve tickets assigned to ${user?.name}`
+              : user?.role === 'Employee'
+                ? 'Support tickets created by you'
+                : isTechnician
+                  ? `Tasks assigned exclusively to ${user?.name}`
+                  : 'Full system access: view, assign technicians, update, or delete any ticket'}
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {showWorkspaceLayout && (
+            <span className="badge" style={{ background: 'rgba(16,185,129,0.16)', color: '#34d399', border: '1px solid rgba(52,211,153,0.4)' }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10b981' }} />
+              Online
+            </span>
+          )}
+          <button type="button" className="btn-neon" onClick={() => navigate('/tickets/new')}>
+            <PlusCircle size={16} /> Create Ticket
+          </button>
+        </div>
+      </div>
+
+      {/* Technician Workspace Layout */}
+      {showWorkspaceLayout ? (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '210px minmax(0, 1fr) 250px',
+            gap: 18,
+          }}
+          className="tech-workspace-grid"
+        >
+          {/* Left Status Rail */}
+          <div className="nexus-card" style={{ padding: 14, height: 'fit-content', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {STATUS_FILTERS.map((st) => {
+              const active = statusFilter === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 12px',
+                    borderRadius: 9,
+                    border: active ? '1px solid rgba(0, 210, 255, 0.45)' : '1px solid transparent',
+                    background: active ? 'rgba(14, 165, 233, 0.2)' : 'transparent',
+                    color: active ? '#f8fafc' : '#94a3b8',
+                    fontSize: '0.86rem',
+                    fontWeight: active ? 600 : 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>{st}</span>
+                  <span style={{ fontSize: '0.78rem', color: active ? '#00d2ff' : '#64748b' }}>
+                    {statusCounts[st] ?? 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Center Ticket Queue */}
+          <div className="nexus-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+              <h2 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Ticket Queue ({total})</h2>
+              <form onSubmit={handleSearchSubmit} style={{ position: 'relative', width: 220 }}>
+                <Search size={14} color="#64748b" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  className="nexus-input"
+                  placeholder="Filter queue..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  style={{ paddingLeft: 30, paddingTop: 6, paddingBottom: 6, fontSize: '0.8rem' }}
+                />
+              </form>
+            </div>
+
+            {loading ? (
+              <div style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>Loading assigned queue...</div>
+            ) : tickets.length === 0 ? (
+              <div style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>No assigned tickets match this filter.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {tickets.map((t) => {
+                  const selected = selectedTicketId === t._id;
+                  return (
+                    <div
+                      key={t._id}
+                      onClick={() => setSelectedTicketId(t._id)}
+                      onDoubleClick={() => navigate(`/tickets/${t.ticketNumber}`)}
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: 11,
+                        background: selected ? 'rgba(14, 165, 233, 0.14)' : 'rgba(6, 12, 30, 0.78)',
+                        border: selected ? '1px solid rgba(0, 210, 255, 0.55)' : '1px solid rgba(56, 189, 248, 0.16)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontWeight: 700, color: '#38bdf8', fontSize: '0.86rem' }}>
+                            #{t.ticketNumber}
+                          </span>
+                          <StatusBadge status={t.status} />
+                        </div>
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/tickets/${t.ticketNumber}`);
+                          }}
+                          style={{
+                            fontSize: '0.88rem',
+                            fontWeight: 600,
+                            color: '#f1f5f9',
+                            marginTop: 4,
+                            textDecoration: 'underline',
+                            textDecorationColor: 'rgba(56,189,248,0.35)',
+                          }}
+                        >
+                          {t.title}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                        <PriorityBadge priority={t.priority} />
+                        <span style={{ fontSize: '0.76rem', color: '#64748b', minWidth: 26, textAlign: 'right' }}>
+                          {formatAge(t.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 6 }}>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button type="button" className="btn-neon" onClick={handleResolveSelected}>
+                  <CheckCircle2 size={15} /> Resolve Ticket
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setActiveTool('note')}
+                >
+                  <MessageSquarePlus size={15} /> Add Note
+                </button>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8rem', color: '#94a3b8' }}>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: '5px 8px' }}
+                  disabled={page <= 1}
+                  onClick={() => loadTickets(page - 1)}
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <span>
+                  {page} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: '5px 8px' }}
+                  disabled={page >= totalPages}
+                  onClick={() => loadTickets(page + 1)}
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Quick Tools */}
+          <div className="nexus-card" style={{ padding: 18, height: 'fit-content', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: 4 }}>Quick Tools</h2>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ justifyContent: 'flex-start' }}
+              onClick={() => {
+                setRemoteResult(null);
+                setActiveTool('remote');
+              }}
+            >
+              <Terminal size={16} color="#00d2ff" /> Remote Access
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ justifyContent: 'flex-start' }}
+              onClick={() => {
+                setDiagReport(null);
+                setActiveTool('diagnostics');
+              }}
+            >
+              <Cpu size={16} color="#38bdf8" /> Run Diagnostics
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ justifyContent: 'flex-start' }}
+              onClick={openLogsModal}
+            >
+              <FileClock size={16} color="#8b5cf6" /> View Logs
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ justifyContent: 'flex-start' }}
+              onClick={() => navigate('/knowledge-base')}
+            >
+              <BookOpen size={16} color="#34d399" /> Knowledge Base
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* Admin & Employee Table View */
+        <div className="nexus-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Filters Toolbar */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+            <form onSubmit={handleSearchSubmit} style={{ position: 'relative', flex: '1 1 240px', maxWidth: 340 }}>
+              <Search size={15} color="#64748b" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
+              <input
+                type="text"
+                className="nexus-input"
+                placeholder="Search tickets by # or title..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                style={{ paddingLeft: 36 }}
+              />
+            </form>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <select className="nexus-select" style={{ width: 135 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                {STATUS_FILTERS.map((s) => (
+                  <option key={s} value={s}>Status: {s}</option>
+                ))}
+              </select>
+              <select className="nexus-select" style={{ width: 145 }} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>Category: {c}</option>
+                ))}
+              </select>
+              <select className="nexus-select" style={{ width: 135 }} value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>Priority: {p}</option>
+                ))}
+              </select>
+
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    className={unassignedOnly ? 'btn-neon' : 'btn-outline'}
+                    onClick={() => setUnassignedOnly((v) => !v)}
+                  >
+                    {unassignedOnly ? 'Showing Unassigned' : 'Unassigned Only'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => {
+                      setRemoteResult(null);
+                      setActiveTool('remote');
+                    }}
+                  >
+                    <Terminal size={15} color="#00d2ff" /> Remote Access
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => {
+                      setDiagReport(null);
+                      setActiveTool('diagnostics');
+                    }}
+                  >
+                    <Cpu size={15} color="#38bdf8" /> Diagnostics
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Tickets Table */}
+          <div style={{ overflowX: 'auto' }}>
+            <table
+              style={{
+                width: '100%',
+                minWidth: isAdmin ? 1040 : 870,
+                tableLayout: 'fixed',
+                borderCollapse: 'collapse',
+                fontSize: '0.86rem',
+              }}
+            >
+              <colgroup>
+                <col style={{ width: 96 }} />
+                <col />
+                <col style={{ width: 105 }} />
+                <col style={{ width: 108 }} />
+                <col style={{ width: 124 }} />
+                <col style={{ width: 122 }} />
+                {isAdmin && <col style={{ width: 174 }} />}
+                <col style={{ width: 64 }} />
+                <col style={{ width: 126 }} />
+              </colgroup>
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: '#94a3b8', textAlign: 'left' }}>
+                  <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Ticket #</th>
+                  <th style={{ padding: '11px 10px' }}>Title</th>
+                  <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Category</th>
+                  <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Priority</th>
+                  <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Status</th>
+                  <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Department</th>
+                  {isAdmin && <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Assignee</th>}
+                  <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Age</th>
+                  <th style={{ padding: '11px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={isAdmin ? 9 : 8} style={{ padding: 28, textAlign: 'center', color: '#94a3b8' }}>
+                      Loading tickets...
+                    </td>
+                  </tr>
+                ) : tickets.length === 0 ? (
+                  <tr>
+                    <td colSpan={isAdmin ? 9 : 8} style={{ padding: 28, textAlign: 'center', color: '#94a3b8' }}>
+                      No tickets found matching your filters.
+                    </td>
+                  </tr>
+                ) : (
+                  tickets.map((t) => (
+                    <tr
+                      key={t._id}
+                      style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.1)', cursor: 'pointer' }}
+                      onClick={() => navigate(`/tickets/${t.ticketNumber}`)}
+                    >
+                      <td style={{ padding: '12px 10px', fontWeight: 700, color: '#38bdf8', whiteSpace: 'nowrap' }}>
+                        #{t.ticketNumber}
+                      </td>
+                      <td
+                        style={{
+                          padding: '12px 10px',
+                          fontWeight: 500,
+                          color: '#f1f5f9',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                        title={t.title}
+                      >
+                        {t.title}
+                      </td>
+                      <td style={{ padding: '12px 10px', color: '#cbd5e1', whiteSpace: 'nowrap' }}>{t.category}</td>
+                      <td style={{ padding: '12px 10px', whiteSpace: 'nowrap' }}>
+                        <PriorityBadge priority={t.priority} />
+                      </td>
+                      <td style={{ padding: '12px 10px', whiteSpace: 'nowrap' }}>
+                        <StatusBadge status={t.status} />
+                      </td>
+                      <td
+                        style={{
+                          padding: '12px 10px',
+                          color: '#cbd5e1',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {t.departmentName}
+                      </td>
+                      {isAdmin && (
+                        <td
+                          style={{ padding: '12px 10px' }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <select
+                            className="nexus-select"
+                            disabled={assigningId === t._id}
+                            value={t.assignedTo?._id || ''}
+                            onChange={(e) => handleAssignTicket(t._id, e.target.value)}
+                            style={{ padding: '5px 8px', fontSize: '0.79rem', width: '100%' }}
+                          >
+                            <option value="">Unassigned</option>
+                            {technicians.map((tech) => (
+                              <option key={tech._id} value={tech._id}>
+                                {tech.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      )}
+                      <td style={{ padding: '12px 10px', color: '#64748b', whiteSpace: 'nowrap' }}>{formatAge(t.createdAt)}</td>
+                      <td
+                        style={{ padding: '12px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn-outline"
+                            style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                            onClick={() => navigate(`/tickets/${t.ticketNumber}`)}
+                          >
+                            <Eye size={13} /> View
+                          </button>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              className="btn-danger"
+                              style={{ padding: '5px 9px' }}
+                              onClick={() => handleDeleteTicket(t)}
+                              title="Delete Ticket (Admin only)"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.82rem', color: '#94a3b8' }}>
+            <span>
+              Showing {tickets.length} of {total.toLocaleString()} ticket(s)
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ padding: '6px 10px' }}
+                disabled={page <= 1}
+                onClick={() => loadTickets(page - 1)}
+              >
+                <ChevronLeft size={14} /> Prev
+              </button>
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ padding: '6px 10px' }}
+                disabled={page >= totalPages}
+                onClick={() => loadTickets(page + 1)}
+              >
+                Next <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Remote Access Reachability Probe */}
+      {activeTool === 'remote' && (
+        <ToolModal title="Remote Access — Real Network Reachability Probe" onClose={() => setActiveTool(null)}>
+          <form onSubmit={handleRemoteAccessProbe} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ fontSize: '0.83rem', color: '#94a3b8' }}>
+              Select a managed asset target or enter any hostname/IP and TCP port to run a live DNS + TCP handshake probe.
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 6 }}>
+                Preset Target Host
+              </label>
+              <select
+                className="nexus-select"
+                onChange={(e) => {
+                  const found = assets.find((a) => a._id === e.target.value);
+                  if (found) {
+                    setRemoteHost(found.host);
+                    setRemotePort(String(found.defaultPort || 443));
+                  }
+                }}
+              >
+                <option value="">-- Choose from managed assets or type below --</option>
+                {assets.map((a) => (
+                  <option key={a._id} value={a._id}>
+                    {a.assetTag} — {a.name} ({a.host}:{a.defaultPort})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid-2" style={{ gap: 12 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 6 }}>
+                  Target Hostname / IP *
+                </label>
+                <input
+                  type="text"
+                  required
+                  className="nexus-input"
+                  value={remoteHost}
+                  onChange={(e) => setRemoteHost(e.target.value)}
+                  placeholder="e.g. 127.0.0.1 or outlook.office365.com"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 6 }}>
+                  TCP Port *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={65535}
+                  className="nexus-input"
+                  value={remotePort}
+                  onChange={(e) => setRemotePort(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <button type="submit" className="btn-neon" disabled={probing}>
+              {probing ? 'Probing target...' : 'Run Reachability Probe'}
+            </button>
+
+            {remoteResult && (
+              <div
+                style={{
+                  padding: 14,
+                  borderRadius: 10,
+                  background: remoteResult.reachable ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                  border: `1px solid ${remoteResult.reachable ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'}`,
+                  fontSize: '0.85rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 6 }}>
+                  {remoteResult.reachable ? (
+                    <>
+                      <Wifi size={17} color="#34d399" /> <span style={{ color: '#34d399' }}>Target Reachable</span>
+                    </>
+                  ) : (
+                    <>
+                      <WifiOff size={17} color="#f87171" /> <span style={{ color: '#f87171' }}>Target Unreachable</span>
+                    </>
+                  )}
+                </div>
+                <div style={{ color: '#e2e8f0' }}>
+                  Host: {remoteResult.host}:{remoteResult.port}
+                  {remoteResult.resolvedIp ? ` (Resolved: ${remoteResult.resolvedIp})` : ''}
+                </div>
+                <div style={{ color: '#cbd5e1', marginTop: 3 }}>
+                  Latency: <strong>{remoteResult.latencyMs} ms</strong> • {remoteResult.reason}
+                </div>
+              </div>
+            )}
+          </form>
+        </ToolModal>
+      )}
+
+      {/* Modal: Run Diagnostics (Asset-driven checks with per-check timeouts) */}
+      {activeTool === 'diagnostics' && (
+        <ToolModal title="Run Diagnostics — Asset Health Suite" onClose={() => setActiveTool(null)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ fontSize: '0.83rem', color: '#94a3b8' }}>
+              Select an asset/device record from the database. All diagnostic checks defined on that asset run automatically with per-check timeouts.
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 6 }}>
+                Select Asset / Device
+              </label>
+              <select
+                className="nexus-select"
+                value={selectedAssetId}
+                onChange={(e) => {
+                  setSelectedAssetId(e.target.value);
+                  setDiagReport(null);
+                }}
+              >
+                {assets.map((a) => (
+                  <option key={a._id} value={a._id}>
+                    {a.assetTag} — {a.name} ({a.host}) • {a.checkCount} checks
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {selectedAsset && (
+              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(6, 12, 30, 0.85)', border: '1px solid rgba(56,189,248,0.18)', fontSize: '0.8rem' }}>
+                <div style={{ fontWeight: 600, color: '#38bdf8', marginBottom: 4 }}>
+                  Configured Checks on {selectedAsset.assetTag} (timeout {selectedAsset.timeoutMs}ms):
+                </div>
+                <div style={{ color: '#cbd5e1' }}>{selectedAsset.checkLabels.join(' • ')}</div>
+              </div>
+            )}
+
+            <button type="button" className="btn-neon" onClick={handleRunDiagnostics} disabled={runningDiag || !selectedAssetId}>
+              {runningDiag ? 'Executing asset checks...' : 'Run All Asset Checks'}
+            </button>
+
+            {diagReport && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#f8fafc' }}>
+                  Summary: {diagReport.summary.passed}/{diagReport.summary.total} Passed •{' '}
+                  {diagReport.summary.failed} Failed • {diagReport.summary.timedOut} Timed Out
+                </div>
+                {diagReport.checks.map((chk) => {
+                  const color =
+                    chk.status === 'pass' ? '#34d399' : chk.status === 'timeout' ? '#fbbf24' : '#f87171';
+                  return (
+                    <div
+                      key={chk.id}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 9,
+                        background: 'rgba(15, 23, 42, 0.85)',
+                        border: `1px solid ${color}55`,
+                        fontSize: '0.82rem',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
+                        <span>{chk.label}</span>
+                        <span style={{ color, textTransform: 'uppercase' }}>
+                          {chk.status} ({chk.latencyMs}ms)
+                        </span>
+                      </div>
+                      <div style={{ color: '#94a3b8', fontSize: '0.77rem', marginTop: 3 }}>{chk.detail}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </ToolModal>
+      )}
+
+      {/* Modal: Diagnostic Logs */}
+      {activeTool === 'logs' && (
+        <ToolModal title="Recent Diagnostic & Probe Logs" onClose={() => setActiveTool(null)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 360, overflowY: 'auto' }}>
+            {toolLogs.length === 0 ? (
+              <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>No diagnostic runs logged yet.</p>
+            ) : (
+              toolLogs.map((l) => (
+                <div
+                  key={l._id}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 9,
+                    background: 'rgba(6, 12, 30, 0.85)',
+                    border: '1px solid rgba(56, 189, 248, 0.16)',
+                    fontSize: '0.8rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
+                    <span style={{ color: '#38bdf8' }}>{l.tool} • {l.target}</span>
+                    <span style={{ color: '#e2e8f0' }}>{l.status}</span>
+                  </div>
+                  <div style={{ color: '#94a3b8', marginTop: 3 }}>{l.detail}</div>
+                </div>
+              ))
+            )}
+          </div>
+        </ToolModal>
+      )}
+
+      {/* Modal: Quick Add Note */}
+      {activeTool === 'note' && (
+        <ToolModal title="Add Note to Selected Ticket" onClose={() => setActiveTool(null)}>
+          <form onSubmit={handleAddNoteSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <textarea
+              required
+              rows={4}
+              className="nexus-textarea"
+              placeholder="Write a technician update..."
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+            />
+            <button type="submit" className="btn-neon">
+              Post Note
+            </button>
+          </form>
+        </ToolModal>
+      )}
+
+      <style>{`
+        @media (max-width: 1080px) {
+          .tech-workspace-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+function ToolModal({ title, onClose, children }) {
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(2, 6, 23, 0.78)',
+        backdropFilter: 'blur(6px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 18,
+        zIndex: 80,
+      }}
+    >
+      <div className="nexus-card" style={{ width: '100%', maxWidth: 560, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+          <h3 style={{ fontSize: '1.08rem', fontWeight: 700 }}>{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+          >
+            <X size={18} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

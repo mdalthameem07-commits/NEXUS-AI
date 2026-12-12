@@ -1,0 +1,203 @@
+/**
+ * Role-scoped Settings routes.
+ * - Employees and Technicians receive only Profile and Notifications panels.
+ * - Admins receive Profile, Notifications, Users, Departments, Security, and Integrations.
+ */
+import express from 'express';
+import { getDB } from '../config/db.js';
+import { authenticate, requireRole } from '../middleware/auth.js';
+import { getPowerBIStatus } from '../services/powerbi.service.js';
+import { toObjectId } from '../services/validation.service.js';
+
+const router = express.Router();
+
+/**
+ * GET /api/settings
+ * Returns only the settings panels permitted for the authenticated user's role.
+ */
+router.get('/', authenticate, async (req, res, next) => {
+  try {
+    const db = getDB();
+    const dept = req.user.departmentId
+      ? await db.collection('departments').findOne({ _id: req.user.departmentId })
+      : null;
+
+    const profile = {
+      _id: req.user._id.toString(),
+      name: req.user.name,
+      email: req.user.email,
+      role: req.user.role,
+      departmentId: req.user.departmentId ? req.user.departmentId.toString() : null,
+      departmentName: dept?.name || 'IT Support',
+    };
+
+    const notifications = req.user.notifications || {
+      emailOnReply: true,
+      statusChanges: true,
+      ticketAssigned: true,
+      weeklyDigest: false,
+    };
+
+    if (req.user.role !== 'Admin') {
+      return res.json({
+        allowedPanels: ['profile', 'notifications'],
+        profile,
+        notifications,
+      });
+    }
+
+    // Admin-only settings data
+    const [systemSettings, powerBiStatus] = await Promise.all([
+      db.collection('settings').findOne({ _id: 'system_config' }),
+      getPowerBIStatus(),
+    ]);
+
+    res.json({
+      allowedPanels: ['profile', 'notifications', 'users', 'departments', 'security', 'integrations'],
+      profile,
+      notifications,
+      security: systemSettings?.security || {
+        minPasswordLength: 8,
+        sessionTimeoutHours: 24,
+        enforceStrictRbac: true,
+        allowSelfRegistration: true,
+      },
+      integrations: {
+        powerBi: powerBiStatus,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * PATCH /api/settings/profile
+ * Allows any authenticated user to update their own Full Name and Email
+ * (and Admin may also change their own department).
+ */
+router.patch('/profile', authenticate, async (req, res, next) => {
+  try {
+    const db = getDB();
+    const { name, email, departmentId } = req.body || {};
+
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({ error: 'Full name must be at least 2 characters.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ error: 'A valid email address is required.' });
+    }
+
+    const duplicate = await db.collection('users').findOne({
+      _id: { $ne: req.user._id },
+      email: cleanEmail,
+    });
+    if (duplicate) {
+      return res.status(409).json({ error: 'That email address is already in use by another account.' });
+    }
+
+    const updates = {
+      name: cleanName,
+      email: cleanEmail,
+      updatedAt: new Date(),
+    };
+
+    if (departmentId !== undefined && req.user.role === 'Admin') {
+      const deptObjId = toObjectId(departmentId);
+      if (!deptObjId) {
+        return res.status(400).json({ error: 'Invalid departmentId.' });
+      }
+      const deptExists = await db.collection('departments').findOne({ _id: deptObjId });
+      if (!deptExists) {
+        return res.status(404).json({ error: 'Department not found.' });
+      }
+      updates.departmentId = deptObjId;
+    }
+
+    await db.collection('users').updateOne({ _id: req.user._id }, { $set: updates });
+
+    const updated = await db
+      .collection('users')
+      .findOne({ _id: req.user._id }, { projection: { passwordHash: 0 } });
+    const dept = updated.departmentId
+      ? await db.collection('departments').findOne({ _id: updated.departmentId })
+      : null;
+
+    res.json({
+      profile: {
+        _id: updated._id.toString(),
+        name: updated.name,
+        email: updated.email,
+        role: updated.role,
+        departmentId: updated.departmentId ? updated.departmentId.toString() : null,
+        departmentName: dept?.name || 'IT Support',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * PATCH /api/settings/notifications
+ * Updates the current user's notification toggles.
+ */
+router.patch('/notifications', authenticate, async (req, res, next) => {
+  try {
+    const db = getDB();
+    const { emailOnReply, statusChanges, ticketAssigned, weeklyDigest } = req.body || {};
+    const notifications = {
+      emailOnReply: Boolean(emailOnReply),
+      statusChanges: Boolean(statusChanges),
+      ticketAssigned: Boolean(ticketAssigned),
+      weeklyDigest: Boolean(weeklyDigest),
+    };
+
+    await db.collection('users').updateOne(
+      { _id: req.user._id },
+      { $set: { notifications, updatedAt: new Date() } }
+    );
+
+    res.json({ notifications });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * PATCH /api/settings/security
+ * Admin-only: updates global security policy settings.
+ */
+router.patch('/security', authenticate, requireRole('Admin'), async (req, res, next) => {
+  try {
+    const db = getDB();
+    const {
+      minPasswordLength = 8,
+      sessionTimeoutHours = 24,
+      enforceStrictRbac = true,
+      allowSelfRegistration = true,
+    } = req.body || {};
+
+    const security = {
+      minPasswordLength: Math.min(32, Math.max(6, Number(minPasswordLength) || 8)),
+      sessionTimeoutHours: Math.min(720, Math.max(1, Number(sessionTimeoutHours) || 24)),
+      enforceStrictRbac: Boolean(enforceStrictRbac),
+      allowSelfRegistration: Boolean(allowSelfRegistration),
+    };
+
+    await db.collection('settings').updateOne(
+      { _id: 'system_config' },
+      { $set: { security, updatedAt: new Date() } },
+      { upsert: true }
+    );
+
+    res.json({ security });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

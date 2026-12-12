@@ -1,0 +1,25 @@
+{
+  "name": "nexus-ai-helpdesk-backend",
+  "version": "1.0.0",
+  "description": "Nexus AI IT Helpdesk Express + Native MongoDB + Power BI Push API backend",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "seed": "node scripts/seed.js",
+    "setup:powerbi": "node scripts/setupPowerBI.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "groq-sdk": "^1.6.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.9.0",
+    "multer": "^1.4.5-lts.1"
+  }
+}
