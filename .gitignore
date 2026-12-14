@@ -1,23 +1,57 @@
-
 # Dependencies
 node_modules/
+backend/node_modules/
+frontend/node_modules/
+.pnp
+.pnp.*
 
-# Environment variables
+# Environment variables & local secrets
 .env
 .env.*
+backend/.env
+frontend/.env
 !.env.example
+*.pem
+*.key
 
-# Build files
+# Build outputs & Vite cache
 dist/
+dist-ssr/
 build/
+frontend/dist/
+.vite/
+*.local
 
-# Logs
+# Runtime uploads (user & seeded attachments)
+uploads/
+backend/uploads/
+!backend/uploads/.gitkeep
+
+# Logs & debug output
+logs/
 *.log
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# System files
+# Test coverage & temporary outputs
+coverage/
+.nyc_output/
+tmp/
+temp/
+
+# Deployment CLI local folders
+.vercel/
+.netlify/
+
+# OS & Editor files
 .DS_Store
 Thumbs.db
-
-# Uploads
-uploads/
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~

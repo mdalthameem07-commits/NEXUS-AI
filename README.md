@@ -1,6 +1,21 @@
-# Nexus AI — Next-Gen IT Helpdesk (MERN + Power BI)
+# Nexus AI — Next-Gen IT Helpdesk (MERN + Gemini AI + Power BI)
 
-A production-ready MERN (Native MongoDB Driver, Express.js, React, Node.js) IT Helpdesk application featuring dark-neon glassmorphic UI, strict server-enforced Role-Based Access Control (Employee, Technician, Admin), real Remote Access network reachability probes, asset-driven Run Diagnostics with per-check timeouts, managed Departments with bulk reassignment, Knowledge Base, live-computed Analytics, and incremental Power BI Push Dataset integration.
+A production-ready MERN (Native MongoDB Driver, Express.js, React, Node.js) IT Helpdesk & ITSM SaaS platform featuring a dark-neon glassmorphic UI, strict server-enforced Role-Based Access Control (`Employee`, `Technician`, `Admin`), Google Gemini AI integration with automatic fallback and MongoDB conversation persistence, real Remote Access TCP network probes, asset-driven Run Diagnostics with per-check timeouts, managed Departments with bulk reassignment, Admin Recycle Bin (30-day recovery), Knowledge Base, live-computed Analytics & Reports, and incremental Power BI Push Dataset sync.
+
+---
+
+## Key Features
+
+- **Futuristic SaaS Landing & Separate Auth Flows:** Dedicated Landing Page (`/`), Sign-In (`/login`), and Sign-Up (`/signup`) routes with JWT authentication (`bcrypt` password hashing) and strict server-side RBAC.
+- **Role-Scoped Command Center Dashboard:** Tailored metrics and views for **Admin** (global operations), **Technician** (assigned tickets & workspace tools), and **Employee** (personal tickets), complete with time-of-day greetings, SVG trend charts, SLA compliance gauge, department rings, and System Health telemetry.
+- **Gemini AI Assistant & Multi-Turn Persistence:** Interactive AI assistant on the Dashboard and Create Ticket triage panel powered by Google Gemini (`gemini-3.5-flash-lite` default), automatic multi-tier fallback (OpenAI if configured → built-in live MongoDB Nexus AI engine), and per-user/per-channel history persisted in MongoDB (`ai_conversations`).
+- **Interactive Ticket Lifecycle & Diagnostics Tools:**
+  - Create tickets with drag-and-drop attachment uploads (PNG/JPG/GIF/WEBP/PDF, max `5 MB` enforced server-side).
+  - Real-time chat conversation timeline and immutable activity audit log on every ticket change.
+  - **Remote Access:** Performs live TCP reachability probes against technician-selected hosts and ports, reporting measured latency or exact failure reasons.
+  - **Run Diagnostics:** Executes database-defined checks per asset record (`AST-*`) with independent per-check timeouts.
+- **Analytics & Reports Command Center:** Date-range & department filtering, 6 live KPI cards, Ticket Analytics (Incoming vs. Resolved + Ticket Status donut), Priority Distribution donut, AI Insights modal, SLA & Agent Performance, Root Cause Analysis, Predictive Forecast + SLA Breach Risk, CSV export, Print/PDF support, and Admin Power BI sync.
+- **Admin Settings & Recycle Bin:** Role-scoped Settings with User Directory, Managed Departments (bulk reassignment + protected deletion), Security policies, Power BI Integrations, and an **Admin Recycle Bin** offering 30-day soft-delete recovery (`Restore`, `Delete Forever`, `Empty Recycle Bin`) for accidentally deleted Tickets and Knowledge Base articles.
 
 ---
 
@@ -8,6 +23,8 @@ A production-ready MERN (Native MongoDB Driver, Express.js, React, Node.js) IT H
 
 ```text
 nexus-ai-helpdesk/
+├── .gitignore
+├── README.md
 ├── backend/
 │   ├── .env.example
 │   ├── package.json
@@ -18,25 +35,27 @@ nexus-ai-helpdesk/
 │   │   ├── app.js                   # Express app, cross-origin CORS, API routing, error handler
 │   │   ├── server.js                # Single-process entrypoint + Power BI push timer
 │   │   ├── config/
-│   │   │   ├── db.js                # Single shared native MongoDB driver module
+│   │   │   ├── db.js                # Shared native MongoDB driver connection & indexes
 │   │   │   └── env.js               # Environment configuration loader
 │   │   ├── middleware/
 │   │   │   ├── auth.js              # JWT authentication & requireRole() RBAC guard
 │   │   │   ├── upload.js            # Multer attachment upload (images & PDFs <= 5 MB)
 │   │   │   └── errorHandler.js      # Centralized error formatting
 │   │   ├── routes/
-│   │   │   ├── auth.routes.js
-│   │   │   ├── ticket.routes.js
-│   │   │   ├── tools.routes.js      # Remote Access & Run Diagnostics (Technician/Admin)
-│   │   │   ├── analytics.routes.js  # Live MongoDB aggregations scoped by role
-│   │   │   ├── kb.routes.js
-│   │   │   ├── user.routes.js       # Admin-only user directory (rendered inside Settings)
+│   │   │   ├── ai.routes.js         # Gemini AI chat + auto fallback + MongoDB history
+│   │   │   ├── analytics.routes.js  # Live Dashboard, Reports & Public Summary aggregations
+│   │   │   ├── auth.routes.js       # Login, Signup, /me & seeded-account metadata
 │   │   │   ├── department.routes.js # Admin-only CRUD + bulk reassignment + safe delete
-│   │   │   ├── settings.routes.js   # Role-scoped settings panels
-│   │   │   └── powerbi.routes.js    # Admin-only Power BI status & Push Now
+│   │   │   ├── kb.routes.js         # Knowledge Base CRUD + Recycle Bin soft-delete
+│   │   │   ├── powerbi.routes.js    # Admin-only Power BI status & Push Now
+│   │   │   ├── settings.routes.js   # Role-scoped Settings & Admin Recycle Bin endpoints
+│   │   │   ├── ticket.routes.js     # Role-scoped Ticket CRUD, chat, activity & attachments
+│   │   │   ├── tools.routes.js      # Remote Access & Run Diagnostics (Technician/Admin)
+│   │   │   └── user.routes.js       # Admin-only user directory (rendered inside Settings)
 │   │   └── services/
 │   │       ├── diagnostics.service.js
 │   │       ├── powerbi.service.js
+│   │       ├── recycleBin.service.js
 │   │       └── validation.service.js
 │   ├── tests/
 │   │   └── api.test.js
@@ -47,13 +66,34 @@ nexus-ai-helpdesk/
     ├── package.json
     ├── vite.config.js               # Local dev proxy (/api -> http://localhost:5000)
     ├── vercel.json                  # SPA fallback for Vercel
-    └── public/
-        ├── _redirects               # SPA fallback for Netlify
-        └── assets/                  # Drop user-supplied PNG/SVG illustrations here
-            ├── README.md
-            ├── robot-hero.svg       # Placeholder 3D robotic assistant
-            ├── ai-assistant.svg     # Placeholder AI assistant
-            └── ai-insights.svg      # Placeholder AI chip core
+    ├── public/
+    │   ├── _redirects               # SPA fallback for Netlify
+    │   └── assets/                  # Drop user-supplied PNG/SVG illustrations here
+    │       ├── README.md
+    │       ├── robot-hero.svg
+    │       ├── ai-assistant.svg
+    │       └── ai-insights.svg
+    └── src/
+        ├── App.jsx
+        ├── index.css
+        ├── main.jsx
+        ├── context/AuthContext.jsx
+        ├── services/api.js
+        ├── components/
+        │   ├── Common/              # Charts, AssetImage, StatusBadge, Toast
+        │   ├── Landing/             # LandingGraphics
+        │   └── Layout/              # AppShell, Sidebar, TopBar, Footer
+        └── pages/
+            ├── LandingPage.jsx
+            ├── LoginPage.jsx
+            ├── SignupPage.jsx
+            ├── DashboardPage.jsx
+            ├── TicketsPage.jsx
+            ├── TicketDetailPage.jsx
+            ├── CreateTicketPage.jsx
+            ├── KnowledgeBasePage.jsx
+            ├── AnalyticsPage.jsx
+            └── SettingsPage.jsx
 ```
 
 ---
@@ -62,7 +102,7 @@ nexus-ai-helpdesk/
 
 ### 1. Prerequisites
 - **Node.js** 18+ (tested with Node 24)
-- **MongoDB Community Server** running locally on `mongodb://localhost:27017` (or a hosted MongoDB Atlas URI)
+- **MongoDB Community Server** running locally on `mongodb://localhost:27017` (or a MongoDB Atlas connection string)
 
 ### 2. Start MongoDB Locally
 On Windows (PowerShell / Services):
@@ -82,111 +122,73 @@ cp .env.example .env
 npm install
 npm run seed
 ```
-**What `npm run seed` does:**
-- Deletes any existing files inside `UPLOAD_DIR` (`./uploads`)
-- Wipes and recreates `departments`, `users`, `tickets` (1,248 tickets matching initial Admin metrics: 1,248 Total, 342 Open, 906 Resolved, 2.4 hrs Avg Resolution, 94.2% SLA Resolution Rate, 12 min Avg Response, 4.9/5 Satisfaction), `ticket_messages`, `ticket_activity`, `assets`, `kb_articles`, `settings`, and `integration_state`
-- Generates real placeholder `.png` and `.pdf` attachment files for seeded Ticket `#TK-1007`
-- Seeds one Admin (`john@nexusai.com`), four Technicians (`sarah@nexusai.com`, `mike@nexusai.com`, `elena@nexusai.com`, `david@nexusai.com`), and one Employee (`alex@nexusai.com`), all sharing the default password **`Password123!`**
+**Optional AI & Environment Settings (`backend/.env`):**
+- `MONGODB_URI`, `MONGODB_DB_NAME`, `JWT_SECRET`, `ALLOWED_ORIGINS`, `UPLOAD_DIR`
+- `GEMINI_API_KEY` (leave blank to automatically use the built-in live MongoDB Nexus AI engine; set a Gemini key to enable Gemini primary responses with `GEMINI_MODEL=gemini-3.5-flash-lite`)
+- `OPENAI_API_KEY` (optional secondary fallback if Gemini fails)
 
-### 4. Start the Backend Dev Server
+**What `npm run seed` does:**
+- Clears files in `UPLOAD_DIR` (`./uploads`)
+- Wipes and recreates `departments`, `users`, `tickets` (1,248 seeded tickets with `#TK-1007` and sample `.png`/`.pdf` attachments), `ticket_messages`, `ticket_activity`, `assets`, `kb_articles`, `settings`, and `integration_state`
+- Seeds Admin, Technician (`sarah@nexusai.com`, `mike@nexusai.com`, `elena@nexusai.com`, `david@nexusai.com`), and Employee (`alex@nexusai.com`) accounts sharing default password **`Password123!`**
+
+### 4. Start the Backend Server & Run Tests
 ```bash
 cd backend
-npm run dev
+npm run dev      # Starts API server on http://localhost:5000
+npm test         # Runs backend unit & diagnostic probe tests
 ```
-The API server starts on `http://localhost:5000`. If Power BI credentials are blank in `.env`, the backend logs `[PowerBI] Integration disabled` and runs normally on MongoDB data alone.
 
 ### 5. Configure & Start the Frontend Dev Server
 ```bash
 cd frontend
 cp .env.example .env
 npm install
-npm run dev
+npm run dev      # Starts Vite dev server on http://localhost:5173
 ```
-Open `http://localhost:5173` in your browser. Vite proxies `/api/*` requests directly to `http://localhost:5000`.
-
-### 6. Exercising Roles, Sign-Up, and Log Out
-1. On the Landing / Sign-In screen, use the **Quick Seeded Role Switcher** to jump straight into **Employee**, **Technician** (choose any seeded technician), or **Admin**, or enter any seeded email with password `Password123!`.
-2. Navigate through the persistent 7-item sidebar (**Dashboard**, **Tickets**, **Create Ticket**, **My Tickets**, **Knowledge Base**, **Analytics**, **Settings**). Notice the active role badge in the top bar.
-3. Click your profile menu in the top-right and select **Log out** to return to the Sign-In screen.
-4. Click **Sign Up** on the Sign-In card to register a new Employee account (duplicate emails are rejected with `409 Conflict`).
+Vite proxies `/api/*` requests to `http://localhost:5000` during local development.
 
 ---
 
 ## Power BI Push Integration Setup
 
-Power BI push remains **disabled by default** until credentials are supplied in `backend/.env`.
+Power BI push remains **disabled by default** until Azure AD credentials are configured in `backend/.env`:
 
-1. Register an Azure AD App in Microsoft Entra ID with Power BI Service `Dataset.ReadWrite.All` permissions (and enable service principal access in the Power BI Admin Portal for your workspace).
-2. Add these variables to `backend/.env`:
-   ```env
-   POWERBI_CLIENT_ID=<your-azure-app-client-id>
-   POWERBI_CLIENT_SECRET=<your-azure-app-client-secret>
-   POWERBI_TENANT_ID=<your-azure-tenant-id>
-   POWERBI_WORKSPACE_ID=<your-powerbi-workspace-group-id>
-   POWERBI_PUSH_INTERVAL_MINUTES=1
-   ```
-3. Run the **one-time dataset setup script** before the first push:
+1. Register an Azure AD App in Microsoft Entra ID with Power BI Service `Dataset.ReadWrite.All` permission and enable service principal access in your Power BI Admin Portal.
+2. Set `POWERBI_CLIENT_ID`, `POWERBI_CLIENT_SECRET`, `POWERBI_TENANT_ID`, `POWERBI_WORKSPACE_ID`, and `POWERBI_PUSH_INTERVAL_MINUTES=1` in `backend/.env`.
+3. Run the one-time dataset setup script:
    ```bash
    cd backend
    npm run setup:powerbi
    ```
-   This creates the `NexusAIHelpdesk` Push dataset with three related tables (`tickets`, `departments`, `categories`) and prints the generated `Dataset ID`.
-4. Copy the printed ID into `backend/.env`:
-   ```env
-   POWERBI_DATASET_ID=<printed-dataset-id>
-   ```
-5. Restart the backend (`npm run dev` or `npm start`).
-   - **Scheduled Timer:** Runs in-process every `POWERBI_PUSH_INTERVAL_MINUTES` (default `1` minute).
-   - **Immediate Push:** Automatically triggered whenever a ticket is created, updated, or receives a message, or when a department is updated/reassigned.
-   - **Manual "Push Now":** Available to Admins in **Analytics** and **Settings → Integrations**.
+4. Add the printed `POWERBI_DATASET_ID` to `backend/.env` and restart the backend.
+   - **In-Process Timer:** Runs every `POWERBI_PUSH_INTERVAL_MINUTES` (default `1` minute).
+   - **Immediate Push:** Triggered automatically on ticket create, update, message, soft-delete/restore, and department changes.
+   - **Manual Trigger:** **Power BI Sync / Push Now** in **Analytics** and **Settings → Integrations**.
 
 ---
 
-## Split-Host Production Deployment Notes
+## Split-Host Production Deployment
 
 ### Backend (Render Web Service)
 - **Root Directory:** `backend`
 - **Build Command:** `npm install`
 - **Start Command:** `npm start`
-- **Environment Variables on Render:**
-  - `NODE_ENV=production`
-  - `MONGODB_URI=<your-mongodb-atlas-connection-string>`
-  - `MONGODB_DB_NAME=nexus_ai_helpdesk`
-  - `JWT_SECRET=<strong-random-64-char-secret>`
-  - `ALLOWED_ORIGINS=https://your-frontend.netlify.app` (or Vercel URL; comma-separated if multiple)
-  - `UPLOAD_DIR=/var/data/uploads` (mount a Render Persistent Disk at `/var/data` so uploaded attachments survive redeploys; falls back to `./uploads` on ephemeral disk)
-  - `POWERBI_*` variables if enabling Power BI push
-- Run `npm run seed` once against your production Atlas URI (e.g. via Render Shell or locally with `MONGODB_URI` set).
+- **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `MONGODB_DB_NAME`, `JWT_SECRET`, `ALLOWED_ORIGINS` (exact frontend URL, comma-separated if multiple), `UPLOAD_DIR=/var/data/uploads` (with Render Persistent Disk mounted at `/var/data`), and optional `GEMINI_API_KEY` / `POWERBI_*`.
 
 ### Frontend (Netlify or Vercel Static Site)
 - **Root Directory:** `frontend`
 - **Build Command:** `npm run build`
-- **Publish / Output Directory:** `dist`
-- **Environment Variables on Netlify / Vercel:**
-  - `VITE_API_BASE_URL=https://your-backend-service.onrender.com` (exact Render URL with **no trailing slash**)
-- Do **not** add `/api` proxy rewrites on Netlify/Vercel—the React app calls `VITE_API_BASE_URL` directly using CORS. SPA fallback routing (`_redirects` and `vercel.json`) is already included.
+- **Output Directory:** `dist`
+- **Environment Variables:** `VITE_API_BASE_URL=https://your-backend-service.onrender.com` (no trailing slash). SPA fallback routing (`public/_redirects` and `vercel.json`) is preconfigured.
 
 ---
 
 ## Troubleshooting
 
-- **MongoDB Connection Failed (`ECONNREFUSED 127.0.0.1:27017`):**
-  Verify the local MongoDB service is running (`net start MongoDB` on Windows) or check `MONGODB_URI` in `backend/.env`.
-- **CORS Blocked Across Origins:**
-  Ensure `ALLOWED_ORIGINS` on Render matches the exact frontend origin (`https://your-site.netlify.app` with no trailing slash).
-- **Frontend Requests Hit 404 or Wrong Host in Production:**
-  Confirm `VITE_API_BASE_URL` was set in Netlify/Vercel *before* running `npm run build` (Vite bakes `VITE_*` variables at build time).
-- **JWT Errors / Unexpected Logouts:**
-  Ensure `JWT_SECRET` is identical across restarts and does not rotate unexpectedly; verify system clock sync if tokens expire early.
-- **Power BI Authentication / Push Failures:**
-  Confirm the Azure AD Service Principal is added as an Admin/Member of the target Power BI workspace and that `Service principals can use Fabric APIs` is enabled in the Power BI Tenant Admin settings. Re-check `POWERBI_DATASET_ID` from `npm run setup:powerbi`.
-- **Upload Directory Permissions (`EACCES` / `ENOENT`):**
-  Verify `UPLOAD_DIR` points to a writable path (on Render, ensure the Persistent Disk mount path matches `UPLOAD_DIR`). Note that uploads are capped at 5 MB and restricted to PNG, JPG, GIF, WEBP, and PDF files.
-- **Remote Access Probe Failures:**
-  Target hosts must be resolvable and listening on the specified TCP port; firewalled or closed ports return `ECONNREFUSED` or `Connection timed out`.
-- **Run Diagnostics Timeouts:**
-  Each check on an asset record enforces its configured `timeoutMs` independently (e.g., `AST-104` targets non-routable `192.0.2.1` to verify timeout handling).
-- **Duplicate-Email Registration (`409 Conflict`):**
-  `POST /api/auth/register` rejects existing emails cleanly; sign in with that email or register with a new address.
-- **Department Deletion Blocked (`409 Conflict`):**
-  By design, the server rejects deleting any department that still has attached users or tickets. Open **Settings → Departments**, click **Bulk Reassign**, move all users and tickets to another department, and then delete.
+- **MongoDB Connection Failed (`ECONNREFUSED 127.0.0.1:27017`):** Start local MongoDB (`net start MongoDB`) or verify `MONGODB_URI` in `backend/.env`.
+- **CORS Blocked Across Origins:** Ensure `ALLOWED_ORIGINS` matches the exact frontend origin (no trailing slash).
+- **Frontend Requests Miss Production API:** Ensure `VITE_API_BASE_URL` is configured *before* running `npm run build`.
+- **Gemini AI Returns HTTP 404 or Falls Back:** Confirm `GEMINI_MODEL` uses an active model (default `gemini-3.5-flash-lite`); if unavailable, `ai.routes.js` automatically falls back to OpenAI (if set) or the live MongoDB Nexus AI engine without failing the chat request.
+- **Department Deletion Blocked (`409 Conflict`):** Open **Settings → Departments**, click **Bulk Reassign** to move attached users and tickets first, then delete.
+- **Accidentally Deleted Tickets or KB Articles:** Admins can open **Settings → Recycle Bin** within 30 days to restore deleted items cleanly back to their previous state or purge them permanently.
