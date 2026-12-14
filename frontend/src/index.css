@@ -32,6 +32,10 @@ body.theme-high-contrast {
   padding: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body,
 #root {
@@ -346,4 +350,161 @@ textarea {
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
+}
+
+/* Smooth Section Scrolling & 0.2s Transitions */
+.smooth-section,
+section,
+.nexus-card {
+  scroll-behavior: smooth;
+  scroll-margin-top: 84px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+/* Sidebar Light Transparent Hover Effect */
+.sidebar-nav-item {
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.sidebar-nav-item:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  backdrop-filter: blur(8px);
+  transform: translateX(2px);
+}
+.sidebar-nav-item.active:hover {
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: rgba(125, 211, 252, 0.45) !important;
+  box-shadow: 0 0 20px rgba(0, 210, 255, 0.22) !important;
+}
+
+.sidebar-card-link {
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.sidebar-card-link:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(125, 211, 252, 0.48) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(0, 210, 255, 0.16);
+}
+
+.sidebar-cta-btn {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.sidebar-cta-btn:hover {
+  transform: translateY(-1px) scale(1.015);
+  box-shadow: 0 6px 26px rgba(0, 210, 255, 0.55) !important;
+  filter: brightness(1.08);
+}
+
+/* Pop-up Entrance Animations */
+@keyframes nexusPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes nexusBackdropFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes nexusPageReload {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nexusReloadBar {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.nexus-popup {
+  animation: nexusPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nexus-backdrop-pop {
+  animation: nexusBackdropFade 0.2s ease both;
+}
+
+.nexus-page-transition {
+  animation: nexusPageReload 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nexus-reload-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 9998;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #00d2ff 0%, #3b82f6 50%, #8b5cf6 100%);
+  box-shadow: 0 0 12px rgba(0, 210, 255, 0.8);
+  pointer-events: none;
+  animation: nexusReloadBar 0.45s ease-out forwards;
+}
+
+/* Print Layout for Analytics & Reports */
+@media print {
+  .app-sidebar,
+  header,
+  footer,
+  .no-print,
+  button {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  .app-shell,
+  .app-main-column,
+  .app-content {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
+  }
+
+  .nexus-card {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    margin-bottom: 14px;
+  }
+
+  .nexus-card * {
+    color: #0f172a !important;
+  }
 }

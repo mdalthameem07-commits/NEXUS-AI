@@ -119,10 +119,10 @@ export default function TicketDetailPage() {
   };
 
   const handleDeleteTicket = async () => {
-    if (!window.confirm(`Delete ticket ${ticket.ticketNumber}? This cannot be undone.`)) return;
+    if (!window.confirm(`Move ticket ${ticket.ticketNumber} to Recycle Bin? You can restore it within 30 days from Settings → Recycle Bin.`)) return;
     try {
       await apiRequest(`/api/tickets/${encodeURIComponent(ticket._id)}`, { method: 'DELETE' });
-      showToast(`Ticket ${ticket.ticketNumber} deleted.`, 'success');
+      showToast(`Ticket ${ticket.ticketNumber} moved to Recycle Bin.`, 'success');
       navigate('/tickets');
     } catch (err) {
       showToast(err.message || 'Failed to delete ticket.', 'error');

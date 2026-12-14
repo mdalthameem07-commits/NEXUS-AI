@@ -208,6 +208,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
             to="/tickets/new"
             onClick={onClose}
             title="Create Ticket"
+            className="sidebar-cta-btn"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -265,6 +266,9 @@ export default function Sidebar({ mobileOpen, onClose }) {
                     end={item.end}
                     onClick={onClose}
                     title={isEffectiveCollapsed ? item.label : undefined}
+                    className={({ isActive }) =>
+                      `sidebar-nav-item ${isNavActive(item, isActive) ? 'active' : ''}`
+                    }
                     style={({ isActive }) => {
                       const active = isNavActive(item, isActive);
                       if (isEffectiveCollapsed) {
@@ -348,6 +352,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
           <Link
             to="/knowledge-base"
             onClick={onClose}
+            className="sidebar-card-link"
             style={{
               padding: '12px 14px',
               borderRadius: 13,
@@ -370,6 +375,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
         <Link
           to="/settings"
           onClick={onClose}
+          className="sidebar-card-link"
           title={isEffectiveCollapsed ? `${user?.name} (${roleDisplay})` : undefined}
           style={
             isEffectiveCollapsed

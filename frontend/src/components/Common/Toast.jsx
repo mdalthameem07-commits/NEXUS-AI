@@ -52,7 +52,7 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={t.id}
-              className="nexus-card"
+              className="nexus-card nexus-popup"
               style={{
                 padding: '12px 14px',
                 borderColor: border,

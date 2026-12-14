@@ -36,6 +36,9 @@ export async function connectDB() {
     dbInstance.collection('tickets').createIndex({ departmentId: 1 }),
     dbInstance.collection('assets').createIndex({ assetTag: 1 }, { unique: true }),
     dbInstance.collection('kb_articles').createIndex({ category: 1 }),
+    dbInstance.collection('ai_conversations').createIndex({ userId: 1, channel: 1 }, { unique: true }),
+    dbInstance.collection('recycle_bin').createIndex({ deletedAt: -1 }),
+    dbInstance.collection('recycle_bin').createIndex({ itemType: 1, expiresAt: 1 }),
   ]);
 
   return dbInstance;

@@ -14,6 +14,8 @@ import {
   ArrowRight,
   Bot,
   Sparkles,
+  Send,
+  Trash2,
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -49,9 +51,15 @@ export default function CreateTicketPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Interactive AI Assistant modal state
+  // Interactive AI Assistant chat state (integrated with Gemini + MongoDB persistence)
   const [showAiPanel, setShowAiPanel] = useState(false);
+  const [aiMessages, setAiMessages] = useState([]);
   const [aiSuggestions, setAiSuggestions] = useState([]);
+  const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatReply, setAiChatReply] = useState('');
+  const [aiTriage, setAiTriage] = useState(null);
+  const [aiMeta, setAiMeta] = useState({ provider: null, fallbackUsed: false, fallbackReason: '' });
+  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     apiRequest('/api/departments')
@@ -60,6 +68,31 @@ export default function CreateTicketPage() {
         setDepartments(list);
         if (!departmentId && list.length > 0) {
           setDepartmentId(user?.departmentId || list[0]._id);
+        }
+      })
+      .catch(() => {});
+
+    apiRequest('/api/ai/history?channel=create-ticket')
+      .then((res) => {
+        const msgs = res?.messages || [];
+        if (msgs.length > 0) {
+          setAiMessages(msgs);
+          setShowAiPanel(true);
+          const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant');
+          if (lastAssistant) {
+            setAiChatReply(lastAssistant.content || '');
+            setAiMeta({
+              provider: lastAssistant.provider || null,
+              fallbackUsed: Boolean(lastAssistant.fallbackUsed),
+              fallbackReason: lastAssistant.fallbackReason || '',
+            });
+            if (lastAssistant.suggestedCategory || lastAssistant.suggestedPriority) {
+              setAiTriage({
+                category: lastAssistant.suggestedCategory,
+                priority: lastAssistant.suggestedPriority,
+              });
+            }
+          }
         }
       })
       .catch(() => {});
@@ -131,15 +164,59 @@ export default function CreateTicketPage() {
     }
   };
 
-  const openAiAssistant = async () => {
+  const askNexusAi = async (promptText) => {
     setShowAiPanel(true);
-    const q = (title || description || '').trim();
+    setAiLoading(true);
+    const query = (promptText || `${title} ${description}`.trim() || 'How should I categorize my issue?').trim();
     try {
-      const res = await apiRequest(`/api/kb${q ? `?search=${encodeURIComponent(q.split(' ')[0])}` : ''}`);
-      setAiSuggestions((res.articles || []).slice(0, 3));
+      const res = await apiRequest('/api/ai/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          message: query,
+          channel: 'create-ticket',
+          context: { source: 'create-ticket', title, description },
+        }),
+      });
+      if (Array.isArray(res.messages)) {
+        setAiMessages(res.messages);
+      }
+      setAiChatReply(res.reply || '');
+      setAiSuggestions(res.relatedArticles || []);
+      setAiMeta({
+        provider: res.provider || 'nexus-live-ai',
+        fallbackUsed: Boolean(res.fallbackUsed),
+        fallbackReason: res.fallbackReason || '',
+      });
+      if (res.suggestedCategory || res.suggestedPriority) {
+        setAiTriage({
+          category: res.suggestedCategory,
+          priority: res.suggestedPriority,
+        });
+      }
     } catch {
+      setAiChatReply('Include error codes or affected application names for faster triage.');
       setAiSuggestions([]);
+    } finally {
+      setAiLoading(false);
     }
+  };
+
+  const clearAiHistory = async () => {
+    try {
+      await apiRequest('/api/ai/history?channel=create-ticket', { method: 'DELETE' });
+      setAiMessages([]);
+      setAiChatReply('');
+      setAiSuggestions([]);
+      setAiTriage(null);
+      setAiMeta({ provider: null, fallbackUsed: false, fallbackReason: '' });
+      showToast('AI triage conversation cleared', 'info');
+    } catch (err) {
+      showToast(err.message || 'Failed to clear AI history', 'error');
+    }
+  };
+
+  const openAiAssistant = () => {
+    askNexusAi(`${title} ${description}`.trim());
   };
 
   const currentStep = !title.trim() ? 1 : !category ? 2 : 3;
@@ -442,25 +519,110 @@ export default function CreateTicketPage() {
 
           {showAiPanel && (
             <div
+              className="nexus-popup"
               style={{
                 width: '100%',
                 marginTop: 8,
                 padding: 12,
                 borderRadius: 10,
-                background: 'rgba(6, 12, 30, 0.9)',
+                background: 'rgba(6, 12, 30, 0.92)',
                 border: '1px solid rgba(0, 210, 255, 0.35)',
                 textAlign: 'left',
                 fontSize: '0.8rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#00d2ff', fontWeight: 700, marginBottom: 6 }}>
-                <Sparkles size={14} /> Suggested Solutions
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#00d2ff', fontWeight: 700 }}>
+                  <Sparkles size={14} /> NEXUS AI Live Triage
+                </span>
+                {aiMessages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearAiHistory}
+                    className="btn-outline"
+                    style={{ padding: '2px 7px', fontSize: '0.68rem', gap: 4 }}
+                    title="Clear persisted conversation"
+                  >
+                    <Trash2 size={11} /> Clear
+                  </button>
+                )}
               </div>
-              {aiSuggestions.length === 0 ? (
-                <div style={{ color: '#94a3b8' }}>
-                  Tip: Include error codes or affected software names for faster technician routing.
+
+              {aiMessages.length > 0 ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    maxHeight: 190,
+                    overflowY: 'auto',
+                    paddingRight: 2,
+                  }}
+                >
+                  {aiMessages.slice(-6).map((m) => (
+                    <div
+                      key={m.id}
+                      style={{
+                        padding: '6px 8px',
+                        borderRadius: 8,
+                        background:
+                          m.role === 'user'
+                            ? 'rgba(37, 99, 235, 0.2)'
+                            : 'rgba(15, 23, 42, 0.72)',
+                        border:
+                          m.role === 'user'
+                            ? '1px solid rgba(59, 130, 246, 0.3)'
+                            : '1px solid rgba(56, 189, 248, 0.16)',
+                        color: '#e2e8f0',
+                        fontSize: '0.76rem',
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, color: m.role === 'user' ? '#93c5fd' : '#38bdf8', marginRight: 5 }}>
+                        {m.role === 'user' ? 'You:' : 'AI:'}
+                      </span>
+                      <span>{m.content}</span>
+                    </div>
+                  ))}
+                  {aiLoading && (
+                    <div style={{ color: '#94a3b8', fontSize: '0.75rem' }}>Thinking...</div>
+                  )}
                 </div>
               ) : (
+                <div style={{ color: '#e2e8f0', lineHeight: 1.45 }}>
+                  {aiLoading ? 'Thinking...' : aiChatReply || 'Ask me anything about your issue.'}
+                </div>
+              )}
+
+              {aiMeta.provider && !aiLoading && (
+                <div
+                  style={{ fontSize: '0.67rem', color: aiMeta.fallbackUsed ? '#fbbf24' : '#34d399' }}
+                  title={aiMeta.fallbackReason || undefined}
+                >
+                  Engine: {aiMeta.provider === 'gemini' ? 'Gemini AI' : aiMeta.provider}
+                  {aiMeta.fallbackUsed ? ' (Auto Fallback)' : ''}
+                </div>
+              )}
+
+              {aiTriage?.category && !aiLoading && (
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: '6px 10px', fontSize: '0.75rem', width: '100%' }}
+                  onClick={() => {
+                    if (aiTriage.category) setCategory(aiTriage.category);
+                    if (aiTriage.priority) setPriority(aiTriage.priority);
+                    showToast(`Applied ${aiTriage.category} (${aiTriage.priority} priority)`, 'success');
+                  }}
+                >
+                  Apply {aiTriage.category} • {aiTriage.priority} Priority
+                </button>
+              )}
+
+              {aiSuggestions.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {aiSuggestions.map((art) => (
                     <div
@@ -479,6 +641,43 @@ export default function CreateTicketPage() {
                   ))}
                 </div>
               )}
+
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="text"
+                  className="nexus-input"
+                  placeholder="Ask AI about your issue..."
+                  value={aiChatInput}
+                  disabled={aiLoading}
+                  onChange={(e) => setAiChatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (aiChatInput.trim()) {
+                        const msg = aiChatInput.trim();
+                        setAiChatInput('');
+                        askNexusAi(msg);
+                      }
+                    }
+                  }}
+                  style={{ padding: '7px 10px', fontSize: '0.78rem' }}
+                />
+                <button
+                  type="button"
+                  className="btn-neon"
+                  disabled={aiLoading || !aiChatInput.trim()}
+                  style={{ padding: '7px 10px' }}
+                  onClick={() => {
+                    const msg = aiChatInput.trim();
+                    if (!msg) return;
+                    setAiChatInput('');
+                    askNexusAi(msg);
+                  }}
+                  aria-label="Ask AI"
+                >
+                  <Send size={13} />
+                </button>
+              </div>
             </div>
           )}
         </div>

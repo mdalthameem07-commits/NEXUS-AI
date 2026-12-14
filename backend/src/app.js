@@ -15,6 +15,7 @@ import userRoutes from './routes/user.routes.js';
 import departmentRoutes from './routes/department.routes.js';
 import settingsRoutes from './routes/settings.routes.js';
 import powerbiRoutes from './routes/powerbi.routes.js';
+import aiRoutes from './routes/ai.routes.js';
 
 const app = express();
 
@@ -60,6 +61,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/integrations/powerbi', powerbiRoutes);
+app.use('/api/ai', aiRoutes);
 
 // 404 fallback for unknown API routes
 app.use('/api', (_req, res) => {

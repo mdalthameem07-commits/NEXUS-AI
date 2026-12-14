@@ -246,10 +246,10 @@ export default function TicketsPage({ mineOnly = false }) {
   };
 
   const handleDeleteTicket = async (ticket) => {
-    if (!window.confirm(`Delete ticket ${ticket.ticketNumber}?`)) return;
+    if (!window.confirm(`Move ticket ${ticket.ticketNumber} to Recycle Bin? You can restore it within 30 days from Settings → Recycle Bin.`)) return;
     try {
       await apiRequest(`/api/tickets/${ticket._id}`, { method: 'DELETE' });
-      showToast(`Ticket ${ticket.ticketNumber} deleted.`, 'success');
+      showToast(`Ticket ${ticket.ticketNumber} moved to Recycle Bin.`, 'success');
       loadTickets(page);
     } catch (err) {
       showToast(err.message || 'Delete failed.', 'error');
@@ -983,6 +983,7 @@ export default function TicketsPage({ mineOnly = false }) {
 function ToolModal({ title, onClose, children }) {
   return (
     <div
+      className="nexus-backdrop-pop"
       style={{
         position: 'fixed',
         inset: 0,
@@ -995,7 +996,7 @@ function ToolModal({ title, onClose, children }) {
         zIndex: 80,
       }}
     >
-      <div className="nexus-card" style={{ width: '100%', maxWidth: 560, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+      <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 560, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <h3 style={{ fontSize: '1.08rem', fontWeight: 700 }}>{title}</h3>
           <button

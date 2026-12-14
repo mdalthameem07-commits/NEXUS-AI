@@ -115,10 +115,10 @@ export default function KnowledgeBasePage() {
   };
 
   const handleDeleteArticle = async (article) => {
-    if (!window.confirm(`Delete "${article.title}"?`)) return;
+    if (!window.confirm(`Move "${article.title}" to Recycle Bin? You can restore it within 30 days from Settings → Recycle Bin.`)) return;
     try {
       await apiRequest(`/api/kb/${article._id}`, { method: 'DELETE' });
-      showToast('Article deleted.', 'success');
+      showToast('Article moved to Recycle Bin.', 'success');
       loadArticles();
     } catch (err) {
       showToast(err.message || 'Failed to delete article.', 'error');
@@ -294,6 +294,7 @@ export default function KnowledgeBasePage() {
       {/* Article Reader Modal */}
       {readingArticle && (
         <div
+          className="nexus-backdrop-pop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -306,7 +307,7 @@ export default function KnowledgeBasePage() {
             zIndex: 80,
           }}
         >
-          <div className="nexus-card" style={{ width: '100%', maxWidth: 560, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 560, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <span className="badge" style={{ background: 'rgba(14,165,233,0.18)', color: '#38bdf8' }}>
                 {readingArticle.category}
@@ -342,6 +343,7 @@ export default function KnowledgeBasePage() {
       {/* Admin Article Create/Edit Modal */}
       {editingArticle && (
         <div
+          className="nexus-backdrop-pop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -354,7 +356,7 @@ export default function KnowledgeBasePage() {
             zIndex: 80,
           }}
         >
-          <div className="nexus-card" style={{ width: '100%', maxWidth: 540, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 540, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
                 {editingArticle._id ? 'Edit Knowledge Base Article' : 'New Knowledge Base Article'}

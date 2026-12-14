@@ -33,6 +33,7 @@ import {
   FileText,
   ShieldCheck,
   ChevronDown,
+  Trash2,
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -126,9 +127,16 @@ export default function DashboardPage() {
   const [assigningId, setAssigningId] = useState(null);
   const [clockNow, setClockNow] = useState(() => new Date());
 
-  // Conversational AI Assistant widget state
+  // Conversational AI Assistant widget state (persisted in MongoDB per user/channel)
   const [assistantInput, setAssistantInput] = useState('');
+  const [assistantMessages, setAssistantMessages] = useState([]);
   const [assistantReply, setAssistantReply] = useState('How can I help you today?');
+  const [assistantRoute, setAssistantRoute] = useState(null);
+  const [assistantProvider, setAssistantProvider] = useState(null);
+  const [assistantFallback, setAssistantFallback] = useState(false);
+  const [assistantFallbackReason, setAssistantFallbackReason] = useState('');
+  const [assistantLoading, setAssistantLoading] = useState(false);
+  const [assistantPopKey, setAssistantPopKey] = useState(0);
 
   const isAdmin = user?.role === 'Admin';
   const isTechnician = user?.role === 'Technician';
@@ -143,14 +151,26 @@ export default function DashboardPage() {
     if (!user) return;
     setLoading(true);
     try {
-      const [analyticsRes, reportsRes, ticketsRes] = await Promise.all([
+      const [analyticsRes, reportsRes, ticketsRes, aiHistoryRes] = await Promise.all([
         apiRequest(`/api/analytics/dashboard?range=${range}`),
         apiRequest(`/api/analytics/reports?range=${range}`),
         apiRequest('/api/tickets?page=1&limit=6'),
+        apiRequest('/api/ai/history?channel=dashboard').catch(() => ({ messages: [] })),
       ]);
       setData(analyticsRes);
       setReportsData(reportsRes);
       setRecentTickets(ticketsRes.tickets || []);
+
+      const historyMsgs = aiHistoryRes?.messages || [];
+      setAssistantMessages(historyMsgs);
+      const lastAssistant = [...historyMsgs].reverse().find((m) => m.role === 'assistant');
+      if (lastAssistant) {
+        setAssistantReply(lastAssistant.content || 'How can I help you today?');
+        setAssistantProvider(lastAssistant.provider || null);
+        setAssistantFallback(Boolean(lastAssistant.fallbackUsed));
+        setAssistantFallbackReason(lastAssistant.fallbackReason || '');
+        setAssistantRoute(lastAssistant.suggestedRoute || null);
+      }
 
       if (user.role === 'Admin') {
         const techRes = await apiRequest('/api/tickets/technicians');
@@ -222,39 +242,55 @@ export default function DashboardPage() {
   const slaPct = reportsData?.kpis?.resolutionRate ?? 98.2;
   const slaOnTrack = slaPct >= 90;
 
-  const handleAssistantSubmit = (e) => {
+  const handleAssistantSubmit = async (e) => {
     e.preventDefault();
-    const q = assistantInput.trim().toLowerCase();
-    if (!q) return;
+    const message = assistantInput.trim();
+    if (!message || assistantLoading) return;
 
-    if (q.includes('create') || q.includes('new ticket')) {
-      setAssistantReply('Opening the Create New Ticket form for you.');
-      setAssistantInput('');
-      navigate('/tickets/new');
-      return;
-    }
-    if (q.includes('knowledge') || q.includes('kb') || q.includes('help')) {
-      setAssistantReply('Navigating to Knowledge Base troubleshooting guides.');
-      setAssistantInput('');
-      navigate('/knowledge-base');
-      return;
-    }
-    if (q.includes('sla') || q.includes('analytic') || q.includes('report')) {
-      setAssistantReply(`Current SLA performance is ${slaPct}% with ${kpis.resolvedTickets.toLocaleString()} resolved tickets.`);
-      setAssistantInput('');
-      return;
-    }
-    if (q.includes('open') || q.includes('ticket')) {
-      setAssistantReply(`You currently have ${kpis.openTickets.toLocaleString()} open tickets out of ${kpis.totalTickets.toLocaleString()} total.`);
-      setAssistantInput('');
-      return;
-    }
-
-    setAssistantReply(
-      data?.aiInsights?.message ||
-        `Command "${assistantInput.trim()}" processed: ${kpis.openTickets} active tickets, ${slaPct}% SLA.`
-    );
+    setAssistantLoading(true);
     setAssistantInput('');
+    setAssistantRoute(null);
+
+    try {
+      const res = await apiRequest('/api/ai/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          message,
+          channel: 'dashboard',
+          context: { source: 'dashboard', range },
+        }),
+      });
+      if (Array.isArray(res.messages)) {
+        setAssistantMessages(res.messages);
+      }
+      setAssistantReply(res.reply || 'Command processed.');
+      setAssistantRoute(res.suggestedRoute || null);
+      setAssistantProvider(res.provider || 'nexus-live-ai');
+      setAssistantFallback(Boolean(res.fallbackUsed));
+      setAssistantFallbackReason(res.fallbackReason || '');
+      setAssistantPopKey((k) => k + 1);
+    } catch (err) {
+      setAssistantReply(err.message || 'AI Assistant could not reach the server.');
+      setAssistantPopKey((k) => k + 1);
+    } finally {
+      setAssistantLoading(false);
+    }
+  };
+
+  const clearAssistantHistory = async () => {
+    try {
+      await apiRequest('/api/ai/history?channel=dashboard', { method: 'DELETE' });
+      setAssistantMessages([]);
+      setAssistantReply('How can I help you today?');
+      setAssistantRoute(null);
+      setAssistantProvider(null);
+      setAssistantFallback(false);
+      setAssistantFallbackReason('');
+      setAssistantPopKey((k) => k + 1);
+      showToast('AI chat history cleared', 'info');
+    } catch (err) {
+      showToast(err.message || 'Failed to clear chat history', 'error');
+    }
   };
 
   const firstName = (user?.name || 'User').split(' ')[0].toUpperCase();
@@ -657,26 +693,41 @@ export default function DashboardPage() {
             gap: 10,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: '0.96rem' }}>
               <Sparkles size={16} color="#00d2ff" /> NEXUS AI Assistant
             </span>
-            <span
-              className="badge"
-              style={{
-                background: 'rgba(16, 185, 129, 0.16)',
-                color: '#34d399',
-                border: '1px solid rgba(52, 211, 153, 0.4)',
-                fontSize: '0.7rem',
-              }}
-            >
-              ● Online
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {assistantMessages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAssistantHistory}
+                  title="Clear persisted conversation"
+                  className="btn-outline"
+                  style={{ padding: '3px 7px', fontSize: '0.68rem', gap: 4 }}
+                >
+                  <Trash2 size={11} /> Clear
+                </button>
+              )}
+              <span
+                className="badge"
+                style={{
+                  background: 'rgba(16, 185, 129, 0.16)',
+                  color: '#34d399',
+                  border: '1px solid rgba(52, 211, 153, 0.4)',
+                  fontSize: '0.7rem',
+                }}
+              >
+                ● Online
+              </span>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
             <CyberAssistantAvatar />
             <div
+              key={assistantPopKey}
+              className="nexus-popup"
               style={{
                 flex: 1,
                 padding: '10px 12px',
@@ -686,9 +737,58 @@ export default function DashboardPage() {
                 fontSize: '0.8rem',
                 color: '#e2e8f0',
                 lineHeight: 1.45,
+                maxHeight: 170,
+                overflowY: 'auto',
               }}
             >
-              <div>{assistantReply}</div>
+              {assistantMessages.length > 0 && !assistantLoading ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {assistantMessages.slice(-4).map((m) => (
+                    <div
+                      key={m.id}
+                      style={{
+                        padding: '5px 8px',
+                        borderRadius: 8,
+                        background:
+                          m.role === 'user'
+                            ? 'rgba(37, 99, 235, 0.2)'
+                            : 'rgba(15, 23, 42, 0.72)',
+                        border:
+                          m.role === 'user'
+                            ? '1px solid rgba(59, 130, 246, 0.3)'
+                            : '1px solid rgba(56, 189, 248, 0.14)',
+                        fontSize: '0.76rem',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, color: m.role === 'user' ? '#93c5fd' : '#38bdf8', marginRight: 5 }}>
+                        {m.role === 'user' ? 'You:' : 'AI:'}
+                      </span>
+                      <span>{m.content}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div>{assistantLoading ? 'Analyzing live helpdesk data...' : assistantReply}</div>
+              )}
+              {assistantProvider && !assistantLoading && (
+                <div
+                  style={{ fontSize: '0.67rem', color: assistantFallback ? '#fbbf24' : '#34d399', marginTop: 5 }}
+                  title={assistantFallbackReason || undefined}
+                >
+                  Engine: {assistantProvider === 'gemini' ? 'Gemini AI' : assistantProvider}
+                  {assistantFallback ? ' (Auto Fallback)' : ''}
+                </div>
+              )}
+              {assistantRoute && !assistantLoading && (
+                <button
+                  type="button"
+                  onClick={() => navigate(assistantRoute)}
+                  className="btn-outline"
+                  style={{ marginTop: 6, padding: '4px 9px', fontSize: '0.72rem' }}
+                >
+                  Open Suggested View <ArrowRight size={12} />
+                </button>
+              )}
               {data?.aiInsights?.message && (
                 <div style={{ fontSize: '0.72rem', color: '#38bdf8', marginTop: 5 }}>
                   AI Insight: {data.aiInsights.message}
@@ -720,12 +820,19 @@ export default function DashboardPage() {
             <input
               type="text"
               className="nexus-input"
-              placeholder="Type your command..."
+              placeholder="Ask NEXUS AI..."
               value={assistantInput}
+              disabled={assistantLoading}
               onChange={(e) => setAssistantInput(e.target.value)}
               style={{ padding: '8px 12px', fontSize: '0.82rem' }}
             />
-            <button type="submit" className="btn-neon" style={{ padding: '8px 12px' }} aria-label="Send command">
+            <button
+              type="submit"
+              className="btn-neon"
+              disabled={assistantLoading || !assistantInput.trim()}
+              style={{ padding: '8px 12px' }}
+              aria-label="Send command"
+            >
               <Send size={15} />
             </button>
           </form>

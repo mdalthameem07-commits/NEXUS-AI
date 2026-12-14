@@ -13,6 +13,7 @@ import env from '../config/env.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { ticketAttachmentUpload } from '../middleware/upload.js';
 import { triggerImmediatePush } from '../services/powerbi.service.js';
+import { archiveTicketToRecycleBin } from '../services/recycleBin.service.js';
 import {
   TICKET_CATEGORIES,
   TICKET_PRIORITIES,
@@ -702,7 +703,8 @@ router.get('/:id/attachments/:filename', authenticate, async (req, res, next) =>
 
 /**
  * DELETE /api/tickets/:id
- * Admin-only ticket deletion. Removes messages, activity logs, and uploaded files.
+ * Admin-only soft deletion: moves ticket, messages, activity logs, and attachments
+ * into the Admin Recycle Bin (recoverable for 30 days).
  */
 router.delete('/:id', authenticate, requireRole('Admin'), async (req, res, next) => {
   try {
@@ -713,19 +715,16 @@ router.delete('/:id', authenticate, requireRole('Admin'), async (req, res, next)
       return res.status(404).json({ error: 'Ticket not found.' });
     }
 
-    // Delete attachment files on disk
-    for (const att of ticket.attachments || []) {
-      const filePath = path.join(env.uploadDir, path.basename(att.filename));
-      fs.unlink(filePath, () => {});
-    }
+    const archived = await archiveTicketToRecycleBin(db, ticket, req.user);
+    triggerImmediatePush('ticket-recycle');
 
-    await Promise.all([
-      db.collection('tickets').deleteOne({ _id: ticket._id }),
-      db.collection('ticket_messages').deleteMany({ ticketId: ticket._id }),
-      db.collection('ticket_activity').deleteMany({ ticketId: ticket._id }),
-    ]);
-
-    res.json({ deleted: true, ticketNumber: ticket.ticketNumber });
+    res.json({
+      deleted: true,
+      recycled: true,
+      recycleId: archived.recycleId,
+      ticketNumber: ticket.ticketNumber,
+      expiresAt: archived.expiresAt,
+    });
   } catch (err) {
     next(err);
   }

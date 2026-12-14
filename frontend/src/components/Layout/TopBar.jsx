@@ -255,7 +255,7 @@ export default function TopBar({ onOpenMobileNav }) {
 
         {showNotifications && (
           <div
-            className="nexus-card"
+            className="nexus-card nexus-popup"
             style={{
               position: 'absolute',
               top: 48,
@@ -332,7 +332,7 @@ export default function TopBar({ onOpenMobileNav }) {
 
         {showProfileMenu && (
           <div
-            className="nexus-card"
+            className="nexus-card nexus-popup"
             style={{
               position: 'absolute',
               top: 48,

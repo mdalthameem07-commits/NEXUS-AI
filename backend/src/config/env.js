@@ -52,6 +52,12 @@ const env = {
     datasetId: (process.env.POWERBI_DATASET_ID || '').trim(),
     pushIntervalMinutes: Math.max(0.25, Number(process.env.POWERBI_PUSH_INTERVAL_MINUTES) || 1),
   },
+  ai: {
+    geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
+    geminiModel: (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
+    openaiApiKey: (process.env.OPENAI_API_KEY || '').trim(),
+    openaiModel: (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
+  },
 };
 
 export default env;

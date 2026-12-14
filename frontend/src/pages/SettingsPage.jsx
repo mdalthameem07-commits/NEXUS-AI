@@ -19,10 +19,17 @@ import {
   ArrowRightLeft,
   RefreshCw,
   X,
+  RotateCcw,
+  Search,
+  Ticket,
+  BookOpen,
+  AlertTriangle,
+  Paperclip,
+  MessageSquare,
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { RoleBadge, StatusBadge } from '../components/Common/StatusBadge';
+import { PriorityBadge, RoleBadge, StatusBadge } from '../components/Common/StatusBadge';
 import { useToast } from '../components/Common/Toast';
 
 const TAB_META = [
@@ -30,6 +37,7 @@ const TAB_META = [
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'departments', label: 'Departments', icon: Building2 },
+  { id: 'recycle-bin', label: 'Recycle Bin', icon: RotateCcw },
   { id: 'security', label: 'Security', icon: Shield },
   { id: 'integrations', label: 'Integrations', icon: Plug },
 ];
@@ -86,6 +94,16 @@ export default function SettingsPage() {
   const [powerBi, setPowerBi] = useState(null);
   const [pushingPbi, setPushingPbi] = useState(false);
 
+  // Admin: Recycle Bin state (Tickets & KB articles, 30-day retention)
+  const [recycleItems, setRecycleItems] = useState([]);
+  const [recycleCounts, setRecycleCounts] = useState({ total: 0, tickets: 0, kb: 0 });
+  const [recycleTypeFilter, setRecycleTypeFilter] = useState('All');
+  const [recycleSearch, setRecycleSearch] = useState('');
+  const [recycleLoading, setRecycleLoading] = useState(false);
+  const [restoringId, setRestoringId] = useState(null);
+  const [permanentConfirm, setPermanentConfirm] = useState(null); // null | { mode: 'single' | 'empty', item? }
+  const [purging, setPurging] = useState(false);
+
   const isAdmin = user?.role === 'Admin';
 
   const loadSettings = async () => {
@@ -113,6 +131,9 @@ export default function SettingsPage() {
       if (data.integrations?.powerBi) {
         setPowerBi(data.integrations.powerBi);
       }
+      if (typeof data.recycleBinCount === 'number') {
+        setRecycleCounts((prev) => ({ ...prev, total: data.recycleBinCount }));
+      }
     } catch (err) {
       showToast(err.message || 'Failed to load settings.', 'error');
     } finally {
@@ -139,11 +160,39 @@ export default function SettingsPage() {
     }
   };
 
+  const loadRecycleBin = async (typeVal = recycleTypeFilter, searchVal = recycleSearch) => {
+    if (!isAdmin) return;
+    setRecycleLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (typeVal && typeVal !== 'All') params.set('type', typeVal);
+      if (searchVal && searchVal.trim()) params.set('search', searchVal.trim());
+      const res = await apiRequest(`/api/settings/recycle-bin?${params.toString()}`);
+      setRecycleItems(res.items || []);
+      if (res.counts) {
+        setRecycleCounts(res.counts);
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to load Recycle Bin.', 'error');
+    } finally {
+      setRecycleLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadSettings();
     loadDepartments();
-    if (isAdmin) loadUsers();
+    if (isAdmin) {
+      loadUsers();
+      loadRecycleBin('All', '');
+    }
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (isAdmin && activeTab === 'recycle-bin') {
+      loadRecycleBin(recycleTypeFilter, recycleSearch);
+    }
+  }, [activeTab, recycleTypeFilter]);
 
   const switchTab = (tabId) => {
     setActiveTab(tabId);
@@ -326,6 +375,52 @@ export default function SettingsPage() {
     }
   };
 
+  const handleRestoreItem = async (item) => {
+    setRestoringId(item._id);
+    try {
+      const res = await apiRequest(`/api/settings/recycle-bin/${item._id}/restore`, {
+        method: 'POST',
+      });
+      const label =
+        item.itemType === 'ticket'
+          ? `Ticket ${res.ticketNumber || item.ticketNumber} restored to its previous place.`
+          : `Knowledge Base article "${res.title || item.title}" restored.`;
+      showToast(label, 'success');
+      if (Array.isArray(res.warnings) && res.warnings.length > 0) {
+        showToast(res.warnings.join(' '), 'info');
+      }
+      await loadRecycleBin(recycleTypeFilter, recycleSearch);
+      loadDepartments();
+    } catch (err) {
+      showToast(err.message || 'Failed to restore item.', 'error');
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  const handleConfirmPermanentDelete = async () => {
+    if (!permanentConfirm) return;
+    setPurging(true);
+    try {
+      if (permanentConfirm.mode === 'empty') {
+        const query = recycleTypeFilter !== 'All' ? `?type=${recycleTypeFilter}` : '';
+        const res = await apiRequest(`/api/settings/recycle-bin${query}`, { method: 'DELETE' });
+        showToast(`Permanently removed ${res.deletedCount} item(s) from Recycle Bin.`, 'success');
+      } else if (permanentConfirm.item) {
+        await apiRequest(`/api/settings/recycle-bin/${permanentConfirm.item._id}`, {
+          method: 'DELETE',
+        });
+        showToast(`"${permanentConfirm.item.title}" permanently deleted.`, 'success');
+      }
+      setPermanentConfirm(null);
+      await loadRecycleBin(recycleTypeFilter, recycleSearch);
+    } catch (err) {
+      showToast(err.message || 'Permanent deletion failed.', 'error');
+    } finally {
+      setPurging(false);
+    }
+  };
+
   const visibleTabs = TAB_META.filter((t) => allowedPanels.includes(t.id));
 
   return (
@@ -363,6 +458,22 @@ export default function SettingsPage() {
             >
               <Icon size={15} />
               {tab.label}
+              {tab.id === 'recycle-bin' && recycleCounts.total > 0 && (
+                <span
+                  style={{
+                    marginLeft: 2,
+                    padding: '1px 7px',
+                    borderRadius: 999,
+                    background: 'rgba(244, 63, 94, 0.2)',
+                    border: '1px solid rgba(244, 63, 94, 0.45)',
+                    color: '#fda4af',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  {recycleCounts.total}
+                </span>
+              )}
             </button>
           );
         })}
@@ -662,6 +773,240 @@ export default function SettingsPage() {
             </div>
           )}
 
+          {/* RECYCLE BIN PANEL (Admin Only - 30-day Ticket & KB Recovery) */}
+          {activeTab === 'recycle-bin' && isAdmin && (
+            <div className="nexus-card nexus-popup" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                <div>
+                  <h2 style={{ fontSize: '1.12rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <RotateCcw size={18} color="#00d2ff" /> Admin Recycle Bin
+                  </h2>
+                  <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 3 }}>
+                    Accidentally deleted tickets (with messages, activity log, attachments) and Knowledge Base articles stay here for <strong>30 days</strong> before permanent purge.
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => loadRecycleBin(recycleTypeFilter, recycleSearch)}
+                    disabled={recycleLoading}
+                    style={{ padding: '7px 12px', fontSize: '0.8rem' }}
+                  >
+                    <RefreshCw size={14} /> Refresh
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-danger"
+                    disabled={recycleCounts.total === 0 || purging}
+                    onClick={() => setPermanentConfirm({ mode: 'empty' })}
+                    style={{ padding: '7px 13px', fontSize: '0.8rem' }}
+                  >
+                    <Trash2 size={14} /> Empty Recycle Bin
+                  </button>
+                </div>
+              </div>
+
+              {/* Filter pills & search bar */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {[
+                    { key: 'All', label: `All (${recycleCounts.total})` },
+                    { key: 'ticket', label: `Tickets (${recycleCounts.tickets})` },
+                    { key: 'kb', label: `Knowledge Base (${recycleCounts.kb})` },
+                  ].map((pill) => {
+                    const selected = recycleTypeFilter === pill.key;
+                    return (
+                      <button
+                        key={pill.key}
+                        type="button"
+                        onClick={() => setRecycleTypeFilter(pill.key)}
+                        style={{
+                          padding: '6px 13px',
+                          borderRadius: 999,
+                          fontSize: '0.79rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          border: selected ? '1px solid rgba(0, 210, 255, 0.55)' : '1px solid rgba(56, 189, 248, 0.2)',
+                          background: selected ? 'rgba(14, 165, 233, 0.2)' : 'rgba(6, 12, 30, 0.72)',
+                          color: selected ? '#00d2ff' : '#cbd5e1',
+                        }}
+                      >
+                        {pill.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div style={{ display: 'flex', gap: 8, minWidth: 260, flex: '0 1 340px' }}>
+                  <div style={{ position: 'relative', flex: 1 }}>
+                    <Search size={14} color="#64748b" style={{ position: 'absolute', left: 10, top: 11 }} />
+                    <input
+                      type="text"
+                      className="nexus-input"
+                      placeholder="Search #TK-, title, dept, deleted by..."
+                      value={recycleSearch}
+                      onChange={(e) => setRecycleSearch(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          loadRecycleBin(recycleTypeFilter, recycleSearch);
+                        }
+                      }}
+                      style={{ paddingLeft: 32, fontSize: '0.82rem' }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => loadRecycleBin(recycleTypeFilter, recycleSearch)}
+                    style={{ padding: '7px 12px', fontSize: '0.8rem' }}
+                  >
+                    Search
+                  </button>
+                </div>
+              </div>
+
+              {/* Recycled items list */}
+              {recycleLoading ? (
+                <div style={{ padding: 28, textAlign: 'center', color: '#94a3b8' }}>Loading deleted items...</div>
+              ) : recycleItems.length === 0 ? (
+                <div
+                  style={{
+                    padding: '38px 20px',
+                    textAlign: 'center',
+                    borderRadius: 12,
+                    border: '1px dashed rgba(56, 189, 248, 0.22)',
+                    background: 'rgba(6, 12, 30, 0.55)',
+                    color: '#94a3b8',
+                  }}
+                >
+                  <RotateCcw size={28} color="#38bdf8" style={{ margin: '0 auto 10px', opacity: 0.7 }} />
+                  <div style={{ fontWeight: 600, color: '#e2e8f0', marginBottom: 4 }}>Recycle Bin is empty</div>
+                  <div style={{ fontSize: '0.82rem' }}>
+                    Deleted tickets and Knowledge Base articles will appear here for 30 days.
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {recycleItems.map((item) => {
+                    const isTicket = item.itemType === 'ticket';
+                    return (
+                      <div
+                        key={item._id}
+                        style={{
+                          padding: '14px 16px',
+                          borderRadius: 12,
+                          background: 'rgba(6, 12, 30, 0.85)',
+                          border: '1px solid rgba(56, 189, 248, 0.2)',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: 14,
+                        }}
+                      >
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 380px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span
+                              className="badge"
+                              style={{
+                                background: isTicket ? 'rgba(37, 99, 235, 0.2)' : 'rgba(139, 92, 246, 0.2)',
+                                color: isTicket ? '#60a5fa' : '#c4b5fd',
+                                border: isTicket
+                                  ? '1px solid rgba(59, 130, 246, 0.35)'
+                                  : '1px solid rgba(167, 139, 250, 0.35)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                fontSize: '0.73rem',
+                              }}
+                            >
+                              {isTicket ? <Ticket size={12} /> : <BookOpen size={12} />}
+                              {isTicket ? `#${item.ticketNumber}` : 'KB Article'}
+                            </span>
+
+                            <span style={{ fontWeight: 700, fontSize: '0.94rem', color: '#f8fafc' }}>
+                              {item.title}
+                            </span>
+
+                            {item.category && (
+                              <span
+                                className="badge"
+                                style={{
+                                  background: 'rgba(14, 165, 233, 0.14)',
+                                  color: '#38bdf8',
+                                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                                }}
+                              >
+                                {item.category}
+                              </span>
+                            )}
+                            {isTicket && item.priority && <PriorityBadge priority={item.priority} />}
+                            {isTicket && item.status && <StatusBadge status={item.status} />}
+                          </div>
+
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: '0.77rem', color: '#94a3b8' }}>
+                            {isTicket && (
+                              <>
+                                <span>
+                                  Dept: <strong style={{ color: '#cbd5e1' }}>{item.departmentName || 'IT Support'}</strong>
+                                </span>
+                                <span>
+                                  Assignee: <strong style={{ color: '#cbd5e1' }}>{item.assigneeName || 'Unassigned'}</strong>
+                                </span>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <MessageSquare size={12} /> {item.messageCount || 0} msg(s)
+                                </span>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <Paperclip size={12} /> {item.attachmentCount || 0} file(s)
+                                </span>
+                              </>
+                            )}
+                            <span>
+                              Deleted by <strong style={{ color: '#e2e8f0' }}>{item.deletedByName}</strong> on{' '}
+                              {new Date(item.deletedAt).toLocaleString()}
+                            </span>
+                            <span
+                              style={{
+                                color: item.daysRemaining <= 5 ? '#fda4af' : '#fbbf24',
+                                fontWeight: 600,
+                              }}
+                            >
+                              {item.daysRemaining}d left
+                            </span>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <button
+                            type="button"
+                            className="btn-neon"
+                            disabled={restoringId === item._id}
+                            onClick={() => handleRestoreItem(item)}
+                            style={{ padding: '7px 14px', fontSize: '0.8rem' }}
+                          >
+                            <RotateCcw size={14} />
+                            {restoringId === item._id ? 'Restoring...' : 'Restore'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-danger"
+                            onClick={() => setPermanentConfirm({ mode: 'single', item })}
+                            style={{ padding: '7px 12px', fontSize: '0.8rem' }}
+                          >
+                            <Trash2 size={14} /> Delete Forever
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* SECURITY PANEL (Admin Only) */}
           {activeTab === 'security' && isAdmin && (
             <form onSubmit={handleSaveSecurity} className="nexus-card" style={{ padding: 24, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -766,6 +1111,7 @@ export default function SettingsPage() {
       {/* Create / Edit Department Modal */}
       {deptModal && (
         <div
+          className="nexus-backdrop-pop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -777,7 +1123,7 @@ export default function SettingsPage() {
             zIndex: 80,
           }}
         >
-          <div className="nexus-card" style={{ width: '100%', maxWidth: 460, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 460, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
               <h3 style={{ fontSize: '1.08rem', fontWeight: 700 }}>
                 {deptModal._id ? 'Edit Department' : 'Create Department'}
@@ -818,6 +1164,7 @@ export default function SettingsPage() {
       {/* Bulk Department Reassignment Modal */}
       {reassignModal && (
         <div
+          className="nexus-backdrop-pop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -829,7 +1176,7 @@ export default function SettingsPage() {
             zIndex: 85,
           }}
         >
-          <div className="nexus-card" style={{ width: '100%', maxWidth: 620, maxHeight: '88vh', overflowY: 'auto', padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 620, maxHeight: '88vh', overflowY: 'auto', padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
                 Bulk Reassign from &ldquo;{reassignModal.department.name}&rdquo;
@@ -944,6 +1291,68 @@ export default function SettingsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Permanent Delete / Empty Recycle Bin Confirmation Modal */}
+      {permanentConfirm && (
+        <div
+          className="nexus-backdrop-pop"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.82)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+            zIndex: 90,
+          }}
+        >
+          <div
+            className="nexus-card nexus-popup"
+            style={{
+              width: '100%',
+              maxWidth: 460,
+              padding: 24,
+              background: 'rgba(8, 15, 36, 0.98)',
+              border: '1px solid rgba(244, 63, 94, 0.4)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+              <AlertTriangle size={20} color="#fb7185" />
+              <h3 style={{ fontSize: '1.08rem', fontWeight: 700, color: '#fda4af' }}>
+                {permanentConfirm.mode === 'empty' ? 'Empty Recycle Bin?' : 'Delete Forever?'}
+              </h3>
+            </div>
+
+            <p style={{ fontSize: '0.86rem', color: '#cbd5e1', lineHeight: 1.55, marginBottom: 18 }}>
+              {permanentConfirm.mode === 'empty'
+                ? `This will permanently delete all ${
+                    recycleTypeFilter === 'All' ? recycleCounts.total : recycleItems.length
+                  } recycled item(s) and their uploaded attachments. This action cannot be undone.`
+                : `This will permanently delete "${permanentConfirm.item?.title}" and any associated attachments. This cannot be undone.`}
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                type="button"
+                className="btn-outline"
+                disabled={purging}
+                onClick={() => setPermanentConfirm(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                disabled={purging}
+                onClick={handleConfirmPermanentDelete}
+              >
+                <Trash2 size={14} /> {purging ? 'Deleting...' : 'Delete Permanently'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -6,6 +6,7 @@
 import express from 'express';
 import { getDB } from '../config/db.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { archiveKbToRecycleBin } from '../services/recycleBin.service.js';
 import { toObjectId, validateKbArticleInput } from '../services/validation.service.js';
 
 const router = express.Router();
@@ -144,7 +145,7 @@ router.patch('/:id', authenticate, requireRole('Admin'), async (req, res, next) 
 
 /**
  * DELETE /api/kb/:id
- * Admin-only: deletes a Knowledge Base article.
+ * Admin-only: moves a Knowledge Base article into the Admin Recycle Bin (30-day recovery).
  */
 router.delete('/:id', authenticate, requireRole('Admin'), async (req, res, next) => {
   try {
@@ -154,12 +155,18 @@ router.delete('/:id', authenticate, requireRole('Admin'), async (req, res, next)
     }
 
     const db = getDB();
-    const result = await db.collection('kb_articles').deleteOne({ _id: objId });
-    if (result.deletedCount === 0) {
+    const article = await db.collection('kb_articles').findOne({ _id: objId });
+    if (!article) {
       return res.status(404).json({ error: 'Knowledge Base article not found.' });
     }
 
-    res.json({ deleted: true });
+    const archived = await archiveKbToRecycleBin(db, article, req.user);
+    res.json({
+      deleted: true,
+      recycled: true,
+      recycleId: archived.recycleId,
+      expiresAt: archived.expiresAt,
+    });
   } catch (err) {
     next(err);
   }

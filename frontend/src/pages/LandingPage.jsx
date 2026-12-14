@@ -1027,6 +1027,7 @@ export default function LandingPage() {
       {/* Modal for Watch Demo & Footer Info Links */}
       {infoModal && (
         <div
+          className="nexus-backdrop-pop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1039,7 +1040,7 @@ export default function LandingPage() {
             zIndex: 90,
           }}
         >
-          <div className="nexus-card" style={{ width: '100%', maxWidth: 480, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 480, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
                 {infoModal === 'demo'

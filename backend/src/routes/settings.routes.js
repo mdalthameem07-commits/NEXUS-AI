@@ -7,6 +7,14 @@ import express from 'express';
 import { getDB } from '../config/db.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { getPowerBIStatus } from '../services/powerbi.service.js';
+import {
+  emptyRecycleBin,
+  listRecycleBinItems,
+  permanentlyDeleteRecycleItem,
+  purgeExpiredRecycleItems,
+  RECYCLE_RETENTION_DAYS,
+  restoreRecycleBinItem,
+} from '../services/recycleBin.service.js';
 import { toObjectId } from '../services/validation.service.js';
 
 const router = express.Router();
@@ -47,15 +55,18 @@ router.get('/', authenticate, async (req, res, next) => {
     }
 
     // Admin-only settings data
-    const [systemSettings, powerBiStatus] = await Promise.all([
+    await purgeExpiredRecycleItems(db);
+    const [systemSettings, powerBiStatus, recycleBinCount] = await Promise.all([
       db.collection('settings').findOne({ _id: 'system_config' }),
       getPowerBIStatus(),
+      db.collection('recycle_bin').countDocuments({}),
     ]);
 
     res.json({
-      allowedPanels: ['profile', 'notifications', 'users', 'departments', 'security', 'integrations'],
+      allowedPanels: ['profile', 'notifications', 'users', 'departments', 'recycle-bin', 'security', 'integrations'],
       profile,
       notifications,
+      recycleBinCount,
       security: systemSettings?.security || {
         minPasswordLength: 8,
         sessionTimeoutHours: 24,
@@ -195,6 +206,69 @@ router.patch('/security', authenticate, requireRole('Admin'), async (req, res, n
     );
 
     res.json({ security });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/settings/recycle-bin
+ * Admin-only: lists soft-deleted Tickets and Knowledge Base articles recoverable within 30 days.
+ */
+router.get('/recycle-bin', authenticate, requireRole('Admin'), async (req, res, next) => {
+  try {
+    const db = getDB();
+    const { type = 'All', search = '' } = req.query;
+    const data = await listRecycleBinItems(db, { type, search });
+    res.json({ ...data, retentionDays: RECYCLE_RETENTION_DAYS });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/settings/recycle-bin/:id/restore
+ * Admin-only: restores a deleted Ticket (or KB article) back to its original collection & state.
+ */
+router.post('/recycle-bin/:id/restore', authenticate, requireRole('Admin'), async (req, res, next) => {
+  try {
+    const db = getDB();
+    const result = await restoreRecycleBinItem(db, req.params.id, req.user);
+    if (result.error) {
+      return res.status(result.status || 400).json({ error: result.error });
+    }
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * DELETE /api/settings/recycle-bin/:id
+ * Admin-only: permanently purges one item from the Recycle Bin and removes disk attachments.
+ */
+router.delete('/recycle-bin/:id', authenticate, requireRole('Admin'), async (req, res, next) => {
+  try {
+    const db = getDB();
+    const result = await permanentlyDeleteRecycleItem(db, req.params.id);
+    if (result.error) {
+      return res.status(result.status || 400).json({ error: result.error });
+    }
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * DELETE /api/settings/recycle-bin
+ * Admin-only: empties the Recycle Bin (or all items of a given ?type=ticket|kb).
+ */
+router.delete('/recycle-bin', authenticate, requireRole('Admin'), async (req, res, next) => {
+  try {
+    const db = getDB();
+    const result = await emptyRecycleBin(db, req.query.type || 'All');
+    res.json({ emptied: true, ...result });
   } catch (err) {
     next(err);
   }
