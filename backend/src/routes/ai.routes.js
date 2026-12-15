@@ -11,7 +11,7 @@ import env from '../config/env.js';
 import { authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
-const ALLOWED_CHANNELS = new Set(['dashboard', 'create-ticket']);
+const ALLOWED_CHANNELS = new Set(['dashboard', 'create-ticket', 'assistant']);
 
 function normalizeChannel(raw) {
   return ALLOWED_CHANNELS.has(raw) ? raw : 'dashboard';

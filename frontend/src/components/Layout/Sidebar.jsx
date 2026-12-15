@@ -1,18 +1,20 @@
 /**
  * Persistent left navigation sidebar matching nexus-sidebar-A.png in both expanded and collapsed states.
- * Preserves existing routes, role scoping (hides All Tickets & Tools for Employee), live ticket badge,
+ * Preserves existing routes, role scoping (hides All Tickets & Tools for Employee, hides My Tickets for Admin), live ticket badge,
  * and signed-in user data from AuthContext.
  */
 import React, { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
   LayoutGrid,
+  Sparkles,
   Ticket,
   Inbox,
   Terminal,
   Activity,
   BookOpen,
   BarChart2,
+  Gauge,
   SlidersHorizontal,
   Plus,
   ChevronLeft,
@@ -44,6 +46,8 @@ export default function Sidebar({ mobileOpen, onClose }) {
 
   const isEffectiveCollapsed = collapsed && !mobileOpen;
   const isEmployee = user?.role === 'Employee';
+  const isTechnician = user?.role === 'Technician';
+  const isAdmin = user?.role === 'Admin';
 
   useEffect(() => {
     if (!user || isEmployee) return;
@@ -70,13 +74,16 @@ export default function Sidebar({ mobileOpen, onClose }) {
       heading: 'WORKSPACE',
       items: [
         { to: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
+        { to: '/ai-assistant', label: 'AI Assistant', icon: Sparkles },
         ...(!isEmployee
           ? [{ to: '/tickets', label: 'All Tickets', icon: Ticket, end: true, badge: ticketCount }]
           : []),
-        { to: '/my-tickets', label: 'My Tickets', icon: Inbox },
+        ...(!isAdmin
+          ? [{ to: '/my-tickets', label: 'My Tickets', icon: Inbox }]
+          : []),
       ],
     },
-    ...(!isEmployee
+    ...(isTechnician
       ? [
           {
             heading: 'TOOLS',
@@ -91,7 +98,15 @@ export default function Sidebar({ mobileOpen, onClose }) {
       heading: 'INSIGHTS',
       items: [
         { to: '/knowledge-base', label: 'Knowledge Base', icon: BookOpen },
-        { to: '/analytics', label: 'Analytics', icon: BarChart2 },
+        ...(!isEmployee
+          ? [
+              {
+                to: '/analytics',
+                label: isAdmin ? 'Analytics' : 'My Performance',
+                icon: isAdmin ? BarChart2 : Gauge,
+              },
+            ]
+          : []),
         { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
       ],
     },
@@ -350,7 +365,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
       >
         {!isEffectiveCollapsed && (
           <Link
-            to="/knowledge-base"
+            to="/ai-assistant"
             onClick={onClose}
             className="sidebar-card-link"
             style={{

@@ -39,6 +39,7 @@ export async function connectDB() {
     dbInstance.collection('ai_conversations').createIndex({ userId: 1, channel: 1 }, { unique: true }),
     dbInstance.collection('recycle_bin').createIndex({ deletedAt: -1 }),
     dbInstance.collection('recycle_bin').createIndex({ itemType: 1, expiresAt: 1 }),
+    dbInstance.collection('notifications').createIndex({ userId: 1, read: 1, createdAt: -1 }),
   ]);
 
   return dbInstance;

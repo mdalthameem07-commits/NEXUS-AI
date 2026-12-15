@@ -6,6 +6,7 @@
  * - Admins see all tickets (with Assignee column & Delete), and can also open Quick Tools.
  */
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -163,6 +164,15 @@ export default function TicketsPage({ mineOnly = false }) {
       setActiveTool(toolParam);
     }
   }, [searchParams, canUseTools]);
+
+  const closeToolModal = () => {
+    setActiveTool(null);
+    if (searchParams.has('tool')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('tool');
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -747,13 +757,18 @@ export default function TicketsPage({ mineOnly = false }) {
 
       {/* Modal: Remote Access Reachability Probe */}
       {activeTool === 'remote' && (
-        <ToolModal title="Remote Access — Real Network Reachability Probe" onClose={() => setActiveTool(null)}>
-          <form onSubmit={handleRemoteAccessProbe} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ fontSize: '0.83rem', color: '#94a3b8' }}>
-              Select a managed asset target or enter any hostname/IP and TCP port to run a live DNS + TCP handshake probe.
-            </div>
+        <ToolModal
+          title="Remote Access — Network Reachability Probe"
+          icon={<Terminal size={18} color="#00d2ff" />}
+          onClose={closeToolModal}
+        >
+          <form onSubmit={handleRemoteAccessProbe} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <p style={{ fontSize: '0.84rem', color: '#94a3b8', lineHeight: 1.5, margin: 0 }}>
+              Select a managed asset target or enter any hostname/IP and TCP port to execute a live DNS resolution and TCP handshake probe.
+            </p>
+
             <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', marginBottom: 6 }}>
                 Preset Target Host
               </label>
               <select
@@ -766,7 +781,7 @@ export default function TicketsPage({ mineOnly = false }) {
                   }
                 }}
               >
-                <option value="">-- Choose from managed assets or type below --</option>
+                <option value="">-- Choose from managed assets or enter manually below --</option>
                 {assets.map((a) => (
                   <option key={a._id} value={a._id}>
                     {a.assetTag} — {a.name} ({a.host}:{a.defaultPort})
@@ -775,9 +790,9 @@ export default function TicketsPage({ mineOnly = false }) {
               </select>
             </div>
 
-            <div className="grid-2" style={{ gap: 12 }}>
+            <div className="remote-probe-inputs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 120px', gap: 12, alignItems: 'end' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', marginBottom: 6 }}>
                   Target Hostname / IP *
                 </label>
                 <input
@@ -790,7 +805,7 @@ export default function TicketsPage({ mineOnly = false }) {
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', marginBottom: 6 }}>
                   TCP Port *
                 </label>
                 <input
@@ -805,37 +820,69 @@ export default function TicketsPage({ mineOnly = false }) {
               </div>
             </div>
 
-            <button type="submit" className="btn-neon" disabled={probing}>
-              {probing ? 'Probing target...' : 'Run Reachability Probe'}
+            <button type="submit" className="btn-neon" disabled={probing} style={{ width: '100%' }}>
+              <Terminal size={15} /> {probing ? 'Probing target...' : 'Run Reachability Probe'}
             </button>
 
             {remoteResult && (
               <div
+                className="nexus-popup"
                 style={{
-                  padding: 14,
-                  borderRadius: 10,
+                  padding: 16,
+                  borderRadius: 12,
                   background: remoteResult.reachable ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
                   border: `1px solid ${remoteResult.reachable ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'}`,
-                  fontSize: '0.85rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 6 }}>
-                  {remoteResult.reachable ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '0.92rem' }}>
+                    {remoteResult.reachable ? (
+                      <>
+                        <Wifi size={17} color="#34d399" /> <span style={{ color: '#34d399' }}>Target Reachable</span>
+                      </>
+                    ) : (
+                      <>
+                        <WifiOff size={17} color="#f87171" /> <span style={{ color: '#f87171' }}>Target Unreachable</span>
+                      </>
+                    )}
+                  </div>
+                  <span
+                    className="badge"
+                    style={{
+                      background: 'rgba(15, 23, 42, 0.7)',
+                      color: remoteResult.reachable ? '#34d399' : '#fca5a5',
+                      border: '1px solid rgba(148, 163, 184, 0.25)',
+                      fontSize: '0.75rem',
+                    }}
+                  >
+                    {remoteResult.latencyMs} ms
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '110px minmax(0, 1fr)',
+                    gap: '6px 12px',
+                    fontSize: '0.82rem',
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <span style={{ color: '#94a3b8' }}>Endpoint</span>
+                  <span style={{ color: '#f8fafc', fontWeight: 600, wordBreak: 'break-all' }}>
+                    {remoteResult.host}:{remoteResult.port}
+                  </span>
+                  {remoteResult.resolvedIp && (
                     <>
-                      <Wifi size={17} color="#34d399" /> <span style={{ color: '#34d399' }}>Target Reachable</span>
-                    </>
-                  ) : (
-                    <>
-                      <WifiOff size={17} color="#f87171" /> <span style={{ color: '#f87171' }}>Target Unreachable</span>
+                      <span style={{ color: '#94a3b8' }}>Resolved IP</span>
+                      <span style={{ color: '#cbd5e1' }}>{remoteResult.resolvedIp}</span>
                     </>
                   )}
-                </div>
-                <div style={{ color: '#e2e8f0' }}>
-                  Host: {remoteResult.host}:{remoteResult.port}
-                  {remoteResult.resolvedIp ? ` (Resolved: ${remoteResult.resolvedIp})` : ''}
-                </div>
-                <div style={{ color: '#cbd5e1', marginTop: 3 }}>
-                  Latency: <strong>{remoteResult.latencyMs} ms</strong> • {remoteResult.reason}
+                  <span style={{ color: '#94a3b8' }}>Probe Result</span>
+                  <span style={{ color: '#cbd5e1', lineHeight: 1.4 }}>{remoteResult.reason}</span>
                 </div>
               </div>
             )}
@@ -845,14 +892,18 @@ export default function TicketsPage({ mineOnly = false }) {
 
       {/* Modal: Run Diagnostics (Asset-driven checks with per-check timeouts) */}
       {activeTool === 'diagnostics' && (
-        <ToolModal title="Run Diagnostics — Asset Health Suite" onClose={() => setActiveTool(null)}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ fontSize: '0.83rem', color: '#94a3b8' }}>
-              Select an asset/device record from the database. All diagnostic checks defined on that asset run automatically with per-check timeouts.
-            </div>
+        <ToolModal
+          title="Run Diagnostics — Asset Health Suite"
+          icon={<Cpu size={18} color="#38bdf8" />}
+          onClose={closeToolModal}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <p style={{ fontSize: '0.84rem', color: '#94a3b8', lineHeight: 1.5, margin: 0 }}>
+              Select an asset/device record from the database. All diagnostic checks defined on that asset execute automatically with per-check timeouts.
+            </p>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', marginBottom: 6 }}>
                 Select Asset / Device
               </label>
               <select
@@ -872,24 +923,92 @@ export default function TicketsPage({ mineOnly = false }) {
             </div>
 
             {selectedAsset && (
-              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(6, 12, 30, 0.85)', border: '1px solid rgba(56,189,248,0.18)', fontSize: '0.8rem' }}>
-                <div style={{ fontWeight: 600, color: '#38bdf8', marginBottom: 4 }}>
-                  Configured Checks on {selectedAsset.assetTag} (timeout {selectedAsset.timeoutMs}ms):
+              <div
+                style={{
+                  padding: 14,
+                  borderRadius: 11,
+                  background: 'rgba(6, 12, 30, 0.85)',
+                  border: '1px solid rgba(56, 189, 248, 0.2)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.82rem', color: '#38bdf8' }}>
+                    Configured Checks on {selectedAsset.assetTag}
+                  </span>
+                  <span
+                    className="badge"
+                    style={{
+                      background: 'rgba(56, 189, 248, 0.14)',
+                      color: '#cbd5e1',
+                      border: '1px solid rgba(56, 189, 248, 0.25)',
+                      fontSize: '0.72rem',
+                    }}
+                  >
+                    Timeout: {selectedAsset.timeoutMs} ms / check
+                  </span>
                 </div>
-                <div style={{ color: '#cbd5e1' }}>{selectedAsset.checkLabels.join(' • ')}</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {selectedAsset.checkLabels.map((lbl) => (
+                    <span
+                      key={lbl}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        fontSize: '0.74rem',
+                        color: '#cbd5e1',
+                        background: 'rgba(15, 23, 42, 0.85)',
+                        border: '1px solid rgba(56, 189, 248, 0.18)',
+                      }}
+                    >
+                      {lbl}
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
 
-            <button type="button" className="btn-neon" onClick={handleRunDiagnostics} disabled={runningDiag || !selectedAssetId}>
-              {runningDiag ? 'Executing asset checks...' : 'Run All Asset Checks'}
+            <button
+              type="button"
+              className="btn-neon"
+              onClick={handleRunDiagnostics}
+              disabled={runningDiag || !selectedAssetId}
+              style={{ width: '100%' }}
+            >
+              <Cpu size={15} /> {runningDiag ? 'Executing asset checks...' : 'Run All Asset Checks'}
             </button>
 
             {diagReport && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#f8fafc' }}>
-                  Summary: {diagReport.summary.passed}/{diagReport.summary.total} Passed •{' '}
-                  {diagReport.summary.failed} Failed • {diagReport.summary.timedOut} Timed Out
+              <div className="nexus-popup" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ padding: '8px 10px', borderRadius: 9, background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(52, 211, 153, 0.3)', textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Passed</div>
+                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#34d399' }}>
+                      {diagReport.summary.passed}/{diagReport.summary.total}
+                    </div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: 9, background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(248, 113, 113, 0.3)', textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Failed</div>
+                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#f87171' }}>
+                      {diagReport.summary.failed}
+                    </div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: 9, background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(251, 191, 36, 0.3)', textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Timed Out</div>
+                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#fbbf24' }}>
+                      {diagReport.summary.timedOut}
+                    </div>
+                  </div>
                 </div>
+
                 {diagReport.checks.map((chk) => {
                   const color =
                     chk.status === 'pass' ? '#34d399' : chk.status === 'timeout' ? '#fbbf24' : '#f87171';
@@ -897,20 +1016,36 @@ export default function TicketsPage({ mineOnly = false }) {
                     <div
                       key={chk.id}
                       style={{
-                        padding: '10px 12px',
-                        borderRadius: 9,
+                        padding: '11px 14px',
+                        borderRadius: 10,
                         background: 'rgba(15, 23, 42, 0.85)',
-                        border: `1px solid ${color}55`,
-                        fontSize: '0.82rem',
+                        border: `1px solid ${color}45`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-                        <span>{chk.label}</span>
-                        <span style={{ color, textTransform: 'uppercase' }}>
-                          {chk.status} ({chk.latencyMs}ms)
-                        </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#f8fafc' }}>{chk.label}</div>
+                        <div style={{ color: '#94a3b8', fontSize: '0.77rem', marginTop: 3, lineHeight: 1.4 }}>{chk.detail}</div>
                       </div>
-                      <div style={{ color: '#94a3b8', fontSize: '0.77rem', marginTop: 3 }}>{chk.detail}</div>
+                      <span
+                        className="badge"
+                        style={{
+                          flexShrink: 0,
+                          minWidth: 104,
+                          justifyContent: 'center',
+                          background: `${color}18`,
+                          color,
+                          border: `1px solid ${color}45`,
+                          textTransform: 'uppercase',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {chk.status} • {chk.latencyMs}ms
+                      </span>
                     </div>
                   );
                 })}
@@ -922,27 +1057,46 @@ export default function TicketsPage({ mineOnly = false }) {
 
       {/* Modal: Diagnostic Logs */}
       {activeTool === 'logs' && (
-        <ToolModal title="Recent Diagnostic & Probe Logs" onClose={() => setActiveTool(null)}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 360, overflowY: 'auto' }}>
+        <ToolModal
+          title="Recent Diagnostic & Probe Logs"
+          icon={<FileClock size={18} color="#8b5cf6" />}
+          onClose={closeToolModal}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {toolLogs.length === 0 ? (
-              <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>No diagnostic runs logged yet.</p>
+              <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: 0 }}>No diagnostic runs logged yet.</p>
             ) : (
               toolLogs.map((l) => (
                 <div
                   key={l._id}
                   style={{
-                    padding: '10px 12px',
-                    borderRadius: 9,
+                    padding: '11px 13px',
+                    borderRadius: 10,
                     background: 'rgba(6, 12, 30, 0.85)',
                     border: '1px solid rgba(56, 189, 248, 0.16)',
                     fontSize: '0.8rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-                    <span style={{ color: '#38bdf8' }}>{l.tool} • {l.target}</span>
-                    <span style={{ color: '#e2e8f0' }}>{l.status}</span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 600, color: '#38bdf8' }}>{l.tool} • {l.target}</div>
+                    <div style={{ color: '#94a3b8', marginTop: 3, lineHeight: 1.4 }}>{l.detail}</div>
                   </div>
-                  <div style={{ color: '#94a3b8', marginTop: 3 }}>{l.detail}</div>
+                  <span
+                    className="badge"
+                    style={{
+                      flexShrink: 0,
+                      background: 'rgba(15, 23, 42, 0.85)',
+                      color: '#e2e8f0',
+                      border: '1px solid rgba(148, 163, 184, 0.25)',
+                      fontSize: '0.72rem',
+                    }}
+                  >
+                    {l.status}
+                  </span>
                 </div>
               ))
             )}
@@ -952,7 +1106,11 @@ export default function TicketsPage({ mineOnly = false }) {
 
       {/* Modal: Quick Add Note */}
       {activeTool === 'note' && (
-        <ToolModal title="Add Note to Selected Ticket" onClose={() => setActiveTool(null)}>
+        <ToolModal
+          title="Add Note to Selected Ticket"
+          icon={<MessageSquarePlus size={18} color="#38bdf8" />}
+          onClose={closeToolModal}
+        >
           <form onSubmit={handleAddNoteSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <textarea
               required
@@ -975,15 +1133,32 @@ export default function TicketsPage({ mineOnly = false }) {
             grid-template-columns: 1fr !important;
           }
         }
+        @media (max-width: 560px) {
+          .remote-probe-inputs {
+            grid-template-columns: 1fr !important;
+          }
+        }
       `}</style>
     </div>
   );
 }
 
-function ToolModal({ title, onClose, children }) {
-  return (
+function ToolModal({ title, icon, onClose, children }) {
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const modalContent = (
     <div
       className="nexus-backdrop-pop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
       style={{
         position: 'fixed',
         inset: 0,
@@ -992,23 +1167,68 @@ function ToolModal({ title, onClose, children }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 18,
-        zIndex: 80,
+        padding: 20,
+        zIndex: 1200,
       }}
     >
-      <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 560, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h3 style={{ fontSize: '1.08rem', fontWeight: 700 }}>{title}</h3>
+      <div
+        className="nexus-card nexus-popup"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: 620,
+          maxHeight: 'calc(100vh - 40px)',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          background: 'rgba(8, 15, 36, 0.98)',
+          border: '1px solid rgba(56, 189, 248, 0.38)',
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 210, 255, 0.14)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '18px 24px 14px',
+            borderBottom: '1px solid rgba(56, 189, 248, 0.16)',
+            flexShrink: 0,
+          }}
+        >
+          <h3 style={{ fontSize: '1.06rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 9, margin: 0 }}>
+            {icon}
+            <span>{title}</span>
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+            aria-label="Close modal"
+            style={{
+              background: 'rgba(15, 23, 42, 0.75)',
+              border: '1px solid rgba(148, 163, 184, 0.25)',
+              borderRadius: 8,
+              width: 30,
+              height: 30,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#94a3b8',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
-        {children}
+
+        <div style={{ padding: '18px 24px 24px', overflowY: 'auto' }}>
+          {children}
+        </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

@@ -16,6 +16,7 @@ import TicketDetailPage from './pages/TicketDetailPage';
 import KnowledgeBasePage from './pages/KnowledgeBasePage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import SettingsPage from './pages/SettingsPage';
+import AiAssistantPage from './pages/AiAssistantPage';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -68,6 +69,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/ai-assistant"
+              element={
+                <ProtectedRoute>
+                  <AiAssistantPage />
                 </ProtectedRoute>
               }
             />

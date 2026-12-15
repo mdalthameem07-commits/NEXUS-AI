@@ -27,10 +27,23 @@ export default function TopBar({ onOpenMobileNav }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [notificationsList, setNotificationsList] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [systemOnline, setSystemOnline] = useState(true);
   const [highContrast, setHighContrast] = useState(false);
   const menuRef = useRef(null);
   const searchInputRef = useRef(null);
+
+  const loadNotifications = async () => {
+    if (!user) return;
+    try {
+      const res = await apiRequest('/api/notifications');
+      setNotificationsList(res.notifications || []);
+      setUnreadCount(Number(res.unreadCount || 0));
+    } catch {
+      // ignore transient network errors
+    }
+  };
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -58,6 +71,44 @@ export default function TopBar({ onOpenMobileNav }) {
       .then((res) => setSystemOnline(res?.status === 'ok'))
       .catch(() => setSystemOnline(false));
   }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    loadNotifications();
+    const poll = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadNotifications();
+      }
+    }, 5000);
+    const onFocus = () => loadNotifications();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(poll);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [user?._id]);
+
+  const handleNotificationClick = async (item) => {
+    setShowNotifications(false);
+    if (!item.read) {
+      setNotificationsList((prev) => prev.map((n) => (n._id === item._id ? { ...n, read: true } : n)));
+      setUnreadCount((c) => Math.max(0, c - 1));
+      apiRequest(`/api/notifications/${item._id}/read`, { method: 'PATCH' }).catch(() => {});
+    }
+    navigate(item.link || '/tickets');
+  };
+
+  const handleMarkAllRead = async () => {
+    setNotificationsList((prev) => prev.map((n) => ({ ...n, read: true })));
+    setUnreadCount(0);
+    await apiRequest('/api/notifications/read-all', { method: 'PATCH' }).catch(() => {});
+  };
+
+  const handleClearNotifications = async () => {
+    setNotificationsList([]);
+    setUnreadCount(0);
+    await apiRequest('/api/notifications', { method: 'DELETE' }).catch(() => {});
+  };
 
   const toggleThemeMode = () => {
     setHighContrast((prev) => {
@@ -190,8 +241,10 @@ export default function TopBar({ onOpenMobileNav }) {
         <button
           type="button"
           onClick={() => {
-            setShowNotifications((v) => !v);
+            const next = !showNotifications;
+            setShowNotifications(next);
             setShowProfileMenu(false);
+            if (next) loadNotifications();
           }}
           style={{
             position: 'relative',
@@ -209,26 +262,29 @@ export default function TopBar({ onOpenMobileNav }) {
           aria-label="Notifications"
         >
           <Bell size={16} />
-          <span
-            style={{
-              position: 'absolute',
-              top: -4,
-              right: -4,
-              minWidth: 16,
-              height: 16,
-              borderRadius: 999,
-              background: '#ef4444',
-              color: '#fff',
-              fontSize: '0.64rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 0 8px #ef4444',
-            }}
-          >
-            3
-          </span>
+          {unreadCount > 0 && (
+            <span
+              style={{
+                position: 'absolute',
+                top: -4,
+                right: -4,
+                minWidth: 16,
+                height: 16,
+                padding: '0 4px',
+                borderRadius: 999,
+                background: '#ef4444',
+                color: '#fff',
+                fontSize: '0.64rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 0 8px #ef4444',
+              }}
+            >
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
         </button>
 
         {/* Theme Contrast Toggle */}
@@ -260,35 +316,70 @@ export default function TopBar({ onOpenMobileNav }) {
               position: 'absolute',
               top: 48,
               right: 54,
-              width: 300,
+              width: 330,
+              maxWidth: 'calc(100vw - 32px)',
               padding: 14,
               background: 'rgba(7, 14, 34, 0.98)',
               zIndex: 50,
             }}
           >
-            <div style={{ fontSize: '0.84rem', fontWeight: 700, marginBottom: 10, color: '#f8fafc' }}>
-              Recent Alerts
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 8 }}>
+              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#f8fafc' }}>
+                Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
+              </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: '0.73rem', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    Mark all read
+                  </button>
+                )}
+                {notificationsList.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearNotifications}
+                    style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '0.73rem', cursor: 'pointer' }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.8rem', color: '#cbd5e1' }}>
-              <div
-                onClick={() => {
-                  setShowNotifications(false);
-                  navigate('/tickets/TK-1007');
-                }}
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: 8,
-                  background: 'rgba(14, 165, 233, 0.1)',
-                  border: '1px solid rgba(56, 189, 248, 0.2)',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ fontWeight: 600, color: '#38bdf8' }}>#TK-1007 • In Progress</div>
-                <div style={{ color: '#94a3b8', marginTop: 2 }}>Email not syncing properly in Outlook</div>
-              </div>
-              <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                Role scope active: {user?.role}
-              </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 320, overflowY: 'auto', fontSize: '0.79rem', color: '#cbd5e1' }}>
+              {notificationsList.length === 0 ? (
+                <div style={{ padding: '16px 8px', textAlign: 'center', color: '#64748b' }}>
+                  No notifications yet. Live updates appear here as tickets change.
+                </div>
+              ) : (
+                notificationsList.map((n) => (
+                  <div
+                    key={n._id}
+                    onClick={() => handleNotificationClick(n)}
+                    style={{
+                      padding: '9px 11px',
+                      borderRadius: 9,
+                      background: n.read ? 'rgba(11, 20, 44, 0.6)' : 'rgba(14, 165, 233, 0.14)',
+                      border: n.read ? '1px solid rgba(56, 189, 248, 0.12)' : '1px solid rgba(0, 210, 255, 0.38)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                      <span style={{ fontWeight: 700, color: n.read ? '#cbd5e1' : '#38bdf8', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        {!n.read && <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00d2ff', flexShrink: 0 }} />}
+                        {n.title}
+                      </span>
+                      <span style={{ fontSize: '0.68rem', color: '#64748b', flexShrink: 0 }}>
+                        {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                    <div style={{ color: '#94a3b8', marginTop: 3, lineHeight: 1.38 }}>{n.message}</div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         )}

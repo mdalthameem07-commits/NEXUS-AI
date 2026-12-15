@@ -421,11 +421,11 @@ section,
 @keyframes nexusPageReload {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.994);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
@@ -445,15 +445,15 @@ section,
 }
 
 .nexus-popup {
-  animation: nexusPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: nexusPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .nexus-backdrop-pop {
-  animation: nexusBackdropFade 0.2s ease both;
+  animation: nexusBackdropFade 0.2s ease backwards;
 }
 
 .nexus-page-transition {
-  animation: nexusPageReload 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: nexusPageReload 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .nexus-reload-bar {

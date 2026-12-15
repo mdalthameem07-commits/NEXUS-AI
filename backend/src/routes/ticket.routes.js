@@ -12,6 +12,7 @@ import { getDB } from '../config/db.js';
 import env from '../config/env.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { ticketAttachmentUpload } from '../middleware/upload.js';
+import { createNotificationsForUsers } from '../services/notification.service.js';
 import { triggerImmediatePush } from '../services/powerbi.service.js';
 import { archiveTicketToRecycleBin } from '../services/recycleBin.service.js';
 import {
@@ -410,6 +411,25 @@ router.post(
 
       triggerImmediatePush('ticket-create');
 
+      // Notify active Admins about the newly submitted ticket
+      const adminUsers = await db
+        .collection('users')
+        .find({ role: 'Admin', status: 'Active' }, { projection: { _id: 1 } })
+        .toArray();
+      await createNotificationsForUsers(
+        db,
+        adminUsers.map((a) => a._id),
+        {
+          type: 'created',
+          title: `New Ticket #${ticketNumber}`,
+          message: `${req.user.name} submitted "${ticketDoc.title}" (${priority} • ${category})`,
+          ticketId: createdTicket._id,
+          ticketNumber,
+          link: `/tickets/${ticketNumber}`,
+          actorId: req.user._id,
+        }
+      );
+
       const [enriched] = await enrichTickets(db, [createdTicket], req.user.role);
       res.status(201).json({ ticket: enriched });
     } catch (err) {
@@ -602,6 +622,33 @@ router.patch('/:id', authenticate, async (req, res, next) => {
 
     triggerImmediatePush('ticket-update');
 
+    // Emit live notifications for assignment or status updates
+    if (updates.assignedTo) {
+      await createNotificationsForUsers(db, [updates.assignedTo], {
+        type: 'assigned',
+        title: `Assigned #${ticket.ticketNumber}`,
+        message: `${req.user.name} assigned "${ticket.title}" to you.`,
+        ticketId: ticket._id,
+        ticketNumber: ticket.ticketNumber,
+        link: `/tickets/${ticket.ticketNumber}`,
+        prefKey: 'ticketAssigned',
+        actorId: req.user._id,
+      });
+    }
+    if (updates.status) {
+      const effectiveAssignee = updates.assignedTo !== undefined ? updates.assignedTo : ticket.assignedTo;
+      await createNotificationsForUsers(db, [ticket.createdBy, effectiveAssignee], {
+        type: 'status',
+        title: `#${ticket.ticketNumber} • ${updates.status}`,
+        message: `${req.user.name} changed status of "${ticket.title}" to ${updates.status}.`,
+        ticketId: ticket._id,
+        ticketNumber: ticket.ticketNumber,
+        link: `/tickets/${ticket.ticketNumber}`,
+        prefKey: 'statusChanges',
+        actorId: req.user._id,
+      });
+    }
+
     const updated = await db.collection('tickets').findOne({ _id: ticket._id });
     const [enriched] = await enrichTickets(db, [updated], req.user.role);
     res.json({ ticket: enriched });
@@ -650,6 +697,26 @@ router.post('/:id/messages', authenticate, async (req, res, next) => {
 
     await db.collection('tickets').updateOne({ _id: ticket._id }, { $set: ticketUpdates });
     triggerImmediatePush('ticket-message');
+
+    // Notify ticket participants (and active Admins if Employee replies on an unassigned ticket)
+    const msgRecipients = [ticket.createdBy, ticket.assignedTo];
+    if (!ticket.assignedTo || req.user.role === 'Employee') {
+      const adminList = await db
+        .collection('users')
+        .find({ role: 'Admin', status: 'Active' }, { projection: { _id: 1 } })
+        .toArray();
+      msgRecipients.push(...adminList.map((a) => a._id));
+    }
+    await createNotificationsForUsers(db, msgRecipients, {
+      type: 'message',
+      title: `New message on #${ticket.ticketNumber}`,
+      message: `${req.user.name}: ${body.length > 80 ? `${body.slice(0, 77)}...` : body}`,
+      ticketId: ticket._id,
+      ticketNumber: ticket.ticketNumber,
+      link: `/tickets/${ticket.ticketNumber}`,
+      prefKey: 'emailOnReply',
+      actorId: req.user._id,
+    });
 
     res.status(201).json({
       message: {

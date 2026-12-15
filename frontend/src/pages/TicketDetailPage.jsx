@@ -9,7 +9,7 @@
  *     * Assignee: visible and editable ONLY by Admin (hidden from Technicians & Employees)
  *     * Delete Ticket action: Admin ONLY
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -59,29 +59,65 @@ export default function TicketDetailPage() {
   const [sending, setSending] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState('');
+  const chatContainerRef = useRef(null);
+  const lastMsgCountRef = useRef(0);
 
-  const loadTicket = async () => {
-    setLoading(true);
-    setError('');
+  const loadTicket = async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const data = await apiRequest(`/api/tickets/${encodeURIComponent(id)}`);
+      const incomingMsgs = data.messages || [];
       setTicket(data.ticket);
-      setMessages(data.messages || []);
+      setMessages(incomingMsgs);
       setActivity(data.activity || []);
+      if (incomingMsgs.length > lastMsgCountRef.current) {
+        lastMsgCountRef.current = incomingMsgs.length;
+        setTimeout(() => {
+          if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+          }
+        }, 40);
+      } else {
+        lastMsgCountRef.current = incomingMsgs.length;
+      }
     } catch (err) {
-      setError(err.message || 'Unable to load ticket.');
+      if (!silent) {
+        setError(err.message || 'Unable to load ticket.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadTicket();
+    lastMsgCountRef.current = 0;
+    loadTicket({ silent: false });
     if (user?.role === 'Admin') {
       apiRequest('/api/tickets/technicians')
         .then((res) => setTechnicians(res.technicians || []))
         .catch(() => {});
     }
+
+    // Live auto-refresh conversation, activity log, and status without reloading the website
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadTicket({ silent: true });
+      }
+    }, 2500);
+    const onFocusSync = () => loadTicket({ silent: true });
+    window.addEventListener('focus', onFocusSync);
+    document.addEventListener('visibilitychange', onFocusSync);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocusSync);
+      document.removeEventListener('visibilitychange', onFocusSync);
+    };
   }, [id, user?.role]);
 
   const handleFieldUpdate = async (patchPayload, label) => {
@@ -109,8 +145,17 @@ export default function TicketDetailPage() {
         method: 'POST',
         body: JSON.stringify({ body: newMessage }),
       });
-      setMessages((prev) => [...prev, res.message]);
+      setMessages((prev) => {
+        const next = [...prev, res.message];
+        lastMsgCountRef.current = next.length;
+        return next;
+      });
       setNewMessage('');
+      setTimeout(() => {
+        if (chatContainerRef.current) {
+          chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+        }
+      }, 30);
     } catch (err) {
       showToast(err.message || 'Failed to post message.', 'error');
     } finally {
@@ -192,44 +237,63 @@ export default function TicketDetailPage() {
           </div>
 
           {/* Tabs */}
-          <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(56, 189, 248, 0.16)', paddingBottom: 10 }}>
-            {[
-              { id: 'conversation', label: 'Conversation', icon: MessageSquare, count: messages.length },
-              { id: 'activity', label: 'Activity Log', icon: History, count: activity.length },
-              { id: 'attachments', label: 'Attachments', icon: Paperclip, count: ticket.attachments?.length || 0 },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 7,
-                    padding: '8px 14px',
-                    borderRadius: 9,
-                    border: active ? '1px solid rgba(0, 210, 255, 0.45)' : '1px solid transparent',
-                    background: active ? 'rgba(14, 165, 233, 0.15)' : 'transparent',
-                    color: active ? '#00d2ff' : '#94a3b8',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Icon size={15} />
-                  {tab.label} ({tab.count})
-                </button>
-              );
-            })}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid rgba(56, 189, 248, 0.16)', paddingBottom: 10 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {[
+                { id: 'conversation', label: 'Conversation', icon: MessageSquare, count: messages.length },
+                { id: 'activity', label: 'Activity Log', icon: History, count: activity.length },
+                { id: 'attachments', label: 'Attachments', icon: Paperclip, count: ticket.attachments?.length || 0 },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      padding: '8px 14px',
+                      borderRadius: 9,
+                      border: active ? '1px solid rgba(0, 210, 255, 0.45)' : '1px solid transparent',
+                      background: active ? 'rgba(14, 165, 233, 0.15)' : 'transparent',
+                      color: active ? '#00d2ff' : '#94a3b8',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Icon size={15} />
+                    {tab.label} ({tab.count})
+                  </button>
+                );
+              })}
+            </div>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: '0.73rem',
+                color: '#34d399',
+                fontWeight: 600,
+              }}
+              title="Conversation auto-updates in real time"
+            >
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10b981', boxShadow: '0 0 8px #10b981' }} />
+              Live Sync
+            </span>
           </div>
 
           {/* Conversation Tab */}
           {activeTab === 'conversation' && (
             <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}>
+              <div
+                ref={chatContainerRef}
+                style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}
+              >
                 {messages.map((msg) => {
                   const isStaff = msg.senderRole === 'Technician' || msg.senderRole === 'Admin';
                   return (
