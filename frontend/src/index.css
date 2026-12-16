@@ -298,10 +298,18 @@ textarea {
   gap: 16px;
 }
 
+.cmd-mid-grid--employee {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .cmd-bottom-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 16px;
+}
+
+.cmd-bottom-grid--employee {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
 }
 
 .cmd-role-grid {
@@ -317,10 +325,14 @@ textarea {
   .cmd-mid-grid {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
+  .cmd-mid-grid--employee {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .cmd-mid-grid > :last-child {
     grid-column: 1 / -1;
   }
-  .cmd-bottom-grid {
+  .cmd-bottom-grid,
+  .cmd-bottom-grid--employee {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -330,7 +342,9 @@ textarea {
   .grid-3,
   .grid-2,
   .cmd-mid-grid,
+  .cmd-mid-grid--employee,
   .cmd-bottom-grid,
+  .cmd-bottom-grid--employee,
   .cmd-role-grid {
     grid-template-columns: 1fr;
   }

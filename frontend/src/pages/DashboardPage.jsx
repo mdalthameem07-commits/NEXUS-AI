@@ -580,8 +580,9 @@ export default function DashboardPage() {
 
       {/* ================================================================== */}
       {/* MIDDLE ROW: TICKET ANALYTICS + SLA PERFORMANCE + AI ASSISTANT      */}
+      {/* (Employee view expands Ticket Analytics full-width at medium height) */}
       {/* ================================================================== */}
-      <div className="cmd-mid-grid">
+      <div className={isEmployee ? 'cmd-mid-grid cmd-mid-grid--employee' : 'cmd-mid-grid'}>
         {/* Ticket Analytics Dual-Line Chart */}
         <div className="nexus-card" style={{ padding: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
@@ -627,10 +628,15 @@ export default function DashboardPage() {
             </span>
           </div>
 
-          <DualLineTrendChart data={data?.trendSeries || []} height={195} />
+          <DualLineTrendChart
+            data={data?.trendSeries || []}
+            width={isEmployee ? 980 : 560}
+            height={isEmployee ? 225 : 195}
+          />
         </div>
 
-        {/* SLA Performance Gauge */}
+        {/* SLA Performance Gauge (Admin & Technician only) */}
+        {!isEmployee && (
         <div
           className="nexus-card"
           style={{
@@ -681,8 +687,10 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+        )}
 
-        {/* NEXUS AI Assistant Widget */}
+        {/* NEXUS AI Assistant Widget (Admin & Technician only) */}
+        {!isEmployee && (
         <div
           className="nexus-card"
           style={{
@@ -837,19 +845,22 @@ export default function DashboardPage() {
             </button>
           </form>
         </div>
+        )}
       </div>
 
       {/* ================================================================== */}
       {/* BOTTOM ROW: CATEGORIES + DEPT PERFORMANCE + RECENT + SYSTEM HEALTH */}
+      {/* (Employee view hides Department Performance and adjusts to 3 cols) */}
       {/* ================================================================== */}
-      <div className="cmd-bottom-grid">
+      <div className={isEmployee ? 'cmd-bottom-grid cmd-bottom-grid--employee' : 'cmd-bottom-grid'}>
         {/* Ticket Categories Donut */}
         <div className="nexus-card" style={{ padding: 18 }}>
           <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: 14 }}>Ticket Categories</h2>
           <CategoryDonutChart data={categoryData} />
         </div>
 
-        {/* Department Performance Circular Rings */}
+        {/* Department Performance Circular Rings (Admin & Technician only) */}
+        {!isEmployee && (
         <div className="nexus-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 700 }}>Department Performance</h2>
@@ -880,6 +891,7 @@ export default function DashboardPage() {
             })}
           </div>
         </div>
+        )}
 
         {/* Recent Activities */}
         <div className="nexus-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>

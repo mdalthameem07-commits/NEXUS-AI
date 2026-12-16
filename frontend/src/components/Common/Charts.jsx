@@ -27,7 +27,7 @@ function buildSmoothPath(points) {
   return d;
 }
 
-export function DualLineTrendChart({ data = [], height = 210 }) {
+export function DualLineTrendChart({ data = [], height = 210, width = 560 }) {
   const [hoveredIdx, setHoveredIdx] = useState(2); // Default focus on Wed like the design
   const safeData = data.length > 0 ? data : [
     { day: 'Mon', created: 0, resolved: 0 },
@@ -39,7 +39,6 @@ export function DualLineTrendChart({ data = [], height = 210 }) {
     { day: 'Sun', created: 0, resolved: 0 },
   ];
 
-  const width = 560;
   const padL = 38;
   const padR = 18;
   const padT = 18;
