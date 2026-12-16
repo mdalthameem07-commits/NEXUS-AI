@@ -4,8 +4,9 @@
  * - Admins receive Profile, Notifications, Users, Departments, Security, and Integrations.
  */
 import express from 'express';
+import bcrypt from 'bcryptjs';
 import { getDB } from '../config/db.js';
-import { authenticate, requireRole } from '../middleware/auth.js';
+import { authenticate, requireRole, signToken } from '../middleware/auth.js';
 import { getPowerBIStatus } from '../services/powerbi.service.js';
 import {
   emptyRecycleBin,
@@ -173,6 +174,56 @@ router.patch('/notifications', authenticate, async (req, res, next) => {
     );
 
     res.json({ notifications });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * PATCH /api/settings/password
+ * Authenticated (all roles for own account): verifies current password via bcrypt,
+ * updates passwordHash, increments tokenVersion to revoke old sessions, and issues
+ * a refreshed JWT token for the current session.
+ */
+router.patch('/password', authenticate, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Current password and new password are required.' });
+    }
+
+    const cleanNew = String(newPassword);
+    if (cleanNew.length < 8) {
+      return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+    }
+    if (!/[a-zA-Z]/.test(cleanNew) || !/[0-9!@#$%^&*(),.?":{}|<>_\-]/.test(cleanNew)) {
+      return res.status(400).json({
+        error: 'New password must include at least one letter and one number or special character.',
+      });
+    }
+
+    const db = getDB();
+    const userDoc = await db.collection('users').findOne({ _id: req.user._id });
+    if (!userDoc) {
+      return res.status(404).json({ error: 'User account not found.' });
+    }
+
+    const matches = await bcrypt.compare(String(currentPassword), userDoc.passwordHash);
+    if (!matches) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    const passwordHash = await bcrypt.hash(cleanNew, 10);
+    const nextTokenVersion = (typeof userDoc.tokenVersion === 'number' ? userDoc.tokenVersion : 0) + 1;
+    const now = new Date();
+
+    await db.collection('users').updateOne(
+      { _id: req.user._id },
+      { $set: { passwordHash, tokenVersion: nextTokenVersion, updatedAt: now } }
+    );
+
+    const freshToken = signToken({ ...userDoc, tokenVersion: nextTokenVersion });
+    res.json({ updated: true, token: freshToken });
   } catch (err) {
     next(err);
   }

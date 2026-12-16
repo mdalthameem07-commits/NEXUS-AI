@@ -346,14 +346,23 @@ export default function AiAssistantPage() {
       bg: 'linear-gradient(145deg, rgba(88, 28, 135, 0.36), rgba(11, 20, 48, 0.92))',
       onClick: () => navigate(isEmployee ? '/my-tickets' : '/tickets'),
     },
-    {
-      title: isEmployee ? 'My Performance' : 'View Analytics',
-      desc: isEmployee ? 'Review your ticket response stats' : 'Explore reports & SLA insights',
-      icon: BarChart2,
-      color: '#38bdf8',
-      bg: 'linear-gradient(145deg, rgba(14, 116, 144, 0.32), rgba(11, 20, 48, 0.92))',
-      onClick: () => navigate('/analytics'),
-    },
+    isEmployee
+      ? {
+          title: 'Create Ticket',
+          desc: 'Submit a new IT support request',
+          icon: Ticket,
+          color: '#38bdf8',
+          bg: 'linear-gradient(145deg, rgba(14, 116, 144, 0.32), rgba(11, 20, 48, 0.92))',
+          onClick: () => navigate('/tickets/new'),
+        }
+      : {
+          title: isTechnician ? 'My Performance' : 'View Analytics',
+          desc: isTechnician ? 'Review your ticket response stats' : 'Explore reports & SLA insights',
+          icon: BarChart2,
+          color: '#38bdf8',
+          bg: 'linear-gradient(145deg, rgba(14, 116, 144, 0.32), rgba(11, 20, 48, 0.92))',
+          onClick: () => navigate('/analytics'),
+        },
     isAdmin
       ? {
           title: 'Manage Users',

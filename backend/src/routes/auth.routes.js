@@ -6,9 +6,25 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import { getDB } from '../config/db.js';
 import { authenticate, signToken } from '../middleware/auth.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 import { toObjectId, validateUserInput } from '../services/validation.service.js';
 
 const router = express.Router();
+
+const loginRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `login:${req.ip}:${String(req.body?.email || '').trim().toLowerCase()}`,
+  message: 'Too many failed login attempts. Please wait 15 minutes and try again.',
+});
+
+const registerRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  keyGenerator: (req) => `register:${req.ip}`,
+  message: 'Too many registration attempts from this IP. Please try again later.',
+});
 
 /**
  * Helper to enrich a user document with its department name and strip passwordHash.
@@ -95,7 +111,7 @@ router.get('/departments', async (_req, res, next) => {
  * POST /api/auth/login
  * Authenticates any user (seeded or registered) via email + bcrypt password.
  */
-router.post('/login', async (req, res, next) => {
+router.post('/login', loginRateLimiter, async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
     if (!email || !password) {
@@ -132,7 +148,7 @@ router.post('/login', async (req, res, next) => {
  * Registers a new user with the Employee role (enforced server-side).
  * Rejects duplicate emails with 409 Conflict and hashes password with bcrypt.
  */
-router.post('/register', async (req, res, next) => {
+router.post('/register', registerRateLimiter, async (req, res, next) => {
   try {
     const db = getDB();
     const { name, email, password, departmentId } = req.body || {};
@@ -182,6 +198,7 @@ router.post('/register', async (req, res, next) => {
       departmentId: resolvedDeptId,
       status: 'Active',
       isSeeded: false,
+      tokenVersion: 0,
       notifications: {
         emailOnReply: true,
         statusChanges: true,
@@ -217,6 +234,22 @@ router.get('/me', authenticate, async (req, res, next) => {
     const db = getDB();
     const formattedUser = await formatUserResponse(db, req.user);
     res.json({ user: formattedUser });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/auth/logout
+ * Revokes all active JWT sessions for the caller by incrementing tokenVersion.
+ */
+router.post('/logout', authenticate, async (req, res, next) => {
+  try {
+    const db = getDB();
+    await db
+      .collection('users')
+      .updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 }, $set: { updatedAt: new Date() } });
+    res.json({ loggedOut: true });
   } catch (err) {
     next(err);
   }

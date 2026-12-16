@@ -26,6 +26,7 @@ import {
   AlertTriangle,
   Paperclip,
   MessageSquare,
+  Lock,
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -43,7 +44,7 @@ const TAB_META = [
 ];
 
 export default function SettingsPage() {
-  const { user, updateCurrentUser } = useAuth();
+  const { user, updateCurrentUser, replaceSessionToken } = useAuth();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -57,6 +58,12 @@ export default function SettingsPage() {
   const [departmentId, setDepartmentId] = useState('');
   const [departmentName, setDepartmentName] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // Change Password state (available to all roles for their own account)
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
 
   // Notifications state
   const [notifications, setNotifications] = useState({
@@ -223,6 +230,32 @@ export default function SettingsPage() {
       showToast(err.message || 'Failed to update profile.', 'error');
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      showToast('New passwords do not match.', 'error');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const res = await apiRequest('/api/settings/password', {
+        method: 'PATCH',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      if (res.token) {
+        replaceSessionToken(res.token);
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      showToast('Password updated and previous sessions revoked.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to update password.', 'error');
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -483,83 +516,143 @@ export default function SettingsPage() {
         <div className="nexus-card" style={{ padding: 28, color: '#94a3b8' }}>Loading settings...</div>
       ) : (
         <>
-          {/* PROFILE PANEL (All Roles) */}
+          {/* PROFILE & CHANGE PASSWORD PANELS (All Roles) */}
           {activeTab === 'profile' && (
-            <form onSubmit={handleProfileSave} className="nexus-card" style={{ padding: 24, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div
-                  style={{
-                    width: 60,
-                    height: 60,
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #2563eb, #00d2ff)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '1.3rem',
-                    fontWeight: 800,
-                  }}
-                >
-                  {(fullName || 'U').slice(0, 2).toUpperCase()}
-                </div>
-                <div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 700 }}>{fullName}</div>
-                  <div style={{ fontSize: '0.84rem', color: '#94a3b8', marginBottom: 4 }}>{email}</div>
-                  <RoleBadge role={user?.role} />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, marginBottom: 6 }}>
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  className="nexus-input"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, marginBottom: 6 }}>
-                  Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  className="nexus-input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, marginBottom: 6 }}>
-                  Department
-                </label>
-                {isAdmin ? (
-                  <select
-                    className="nexus-select"
-                    value={departmentId}
-                    onChange={(e) => setDepartmentId(e.target.value)}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 640 }}>
+              <form onSubmit={handleProfileSave} className="nexus-card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 18 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div
+                    style={{
+                      width: 60,
+                      height: 60,
+                      borderRadius: '50%',
+                      background: 'linear-gradient(135deg, #2563eb, #00d2ff)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '1.3rem',
+                      fontWeight: 800,
+                    }}
                   >
-                    {departments.map((d) => (
-                      <option key={d._id} value={d._id}>{d.name}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input type="text" readOnly className="nexus-input" value={departmentName} style={{ opacity: 0.75 }} />
-                )}
-              </div>
+                    {(fullName || 'U').slice(0, 2).toUpperCase()}
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 700 }}>{fullName}</div>
+                    <div style={{ fontSize: '0.84rem', color: '#94a3b8', marginBottom: 4 }}>{email}</div>
+                    <RoleBadge role={user?.role} />
+                  </div>
+                </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="submit" className="btn-neon" disabled={savingProfile}>
-                  {savingProfile ? 'Updating...' : 'Update Profile'}
-                </button>
-              </div>
-            </form>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, marginBottom: 6 }}>
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    className="nexus-input"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, marginBottom: 6 }}>
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    className="nexus-input"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, marginBottom: 6 }}>
+                    Department
+                  </label>
+                  {isAdmin ? (
+                    <select
+                      className="nexus-select"
+                      value={departmentId}
+                      onChange={(e) => setDepartmentId(e.target.value)}
+                    >
+                      {departments.map((d) => (
+                        <option key={d._id} value={d._id}>{d.name}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input type="text" readOnly className="nexus-input" value={departmentName} style={{ opacity: 0.75 }} />
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button type="submit" className="btn-neon" disabled={savingProfile}>
+                    {savingProfile ? 'Updating...' : 'Update Profile'}
+                  </button>
+                </div>
+              </form>
+
+              <form onSubmit={handlePasswordChange} className="nexus-card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 15 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Lock size={17} color="#00d2ff" />
+                  <h2 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Change Password &amp; Session Security</h2>
+                </div>
+                <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: 0 }}>
+                  Updating your password automatically revokes older signed-in sessions on other browsers/devices.
+                </p>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 6 }}>
+                    Current Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    className="nexus-input"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Enter current password"
+                  />
+                </div>
+                <div className="grid-2" style={{ gap: 12 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 6 }}>
+                      New Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      className="nexus-input"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Min 8 chars + letter & number/symbol"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 6 }}>
+                      Confirm New Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      className="nexus-input"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter new password"
+                    />
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button type="submit" className="btn-outline" disabled={savingPassword}>
+                    <Lock size={14} color="#00d2ff" /> {savingPassword ? 'Updating...' : 'Update Password'}
+                  </button>
+                </div>
+              </form>
+            </div>
           )}
 
           {/* NOTIFICATIONS PANEL (All Roles) */}

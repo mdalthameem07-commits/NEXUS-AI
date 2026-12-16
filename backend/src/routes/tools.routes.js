@@ -5,10 +5,17 @@
 import express from 'express';
 import { getDB } from '../config/db.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 import { probeRemoteAccess, runAssetDiagnostics } from '../services/diagnostics.service.js';
 import { toObjectId } from '../services/validation.service.js';
 
 const router = express.Router();
+const toolsRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 25,
+  keyGenerator: (req) => `tools:${req.user?._id?.toString() || req.ip}`,
+  message: 'Too many diagnostic or probe requests. Please wait a minute before retrying.',
+});
 
 // All workspace diagnostic tools require Technician or Admin role
 router.use(authenticate, requireRole('Technician', 'Admin'));
@@ -47,7 +54,7 @@ router.get('/assets', async (_req, res, next) => {
  * POST /api/tools/remote-access
  * Performs a real DNS + TCP reachability probe against a Technician-selected host and port.
  */
-router.post('/remote-access', async (req, res, next) => {
+router.post('/remote-access', toolsRateLimiter, async (req, res, next) => {
   try {
     const { host, port = 443, timeoutMs = 3000 } = req.body || {};
     const result = await probeRemoteAccess({ host, port, timeoutMs });
@@ -74,7 +81,7 @@ router.post('/remote-access', async (req, res, next) => {
  * POST /api/tools/diagnostics
  * Runs ALL checks defined on the selected asset/device record in MongoDB with per-check timeouts.
  */
-router.post('/diagnostics', async (req, res, next) => {
+router.post('/diagnostics', toolsRateLimiter, async (req, res, next) => {
   try {
     const { assetId } = req.body || {};
     const objId = toObjectId(assetId);

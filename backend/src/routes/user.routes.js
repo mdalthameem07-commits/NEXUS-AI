@@ -108,7 +108,11 @@ router.patch('/:id', async (req, res, next) => {
 
     if (Object.keys(updates).length > 0) {
       updates.updatedAt = new Date();
-      await db.collection('users').updateOne({ _id: userId }, { $set: updates });
+      const updateOp = { $set: updates };
+      if (updates.status && updates.status !== existing.status) {
+        updateOp.$inc = { tokenVersion: 1 };
+      }
+      await db.collection('users').updateOne({ _id: userId }, updateOp);
     }
 
     const updated = await db

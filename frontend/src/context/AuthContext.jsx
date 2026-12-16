@@ -8,6 +8,7 @@ import {
   getStoredToken,
   setStoredToken,
   clearStoredToken,
+  TOKEN_STORAGE_KEY,
 } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -62,12 +63,23 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    const token = getStoredToken();
+    if (token) {
+      // Revoke server-side JWT session before clearing local storage
+      apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    }
     clearStoredToken();
     setUser(null);
   };
 
   const updateCurrentUser = (partialUser) => {
     setUser((prev) => (prev ? { ...prev, ...partialUser } : prev));
+  };
+
+  const replaceSessionToken = (newToken) => {
+    if (!newToken) return;
+    const isRemembered = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
+    setStoredToken(newToken, isRemembered);
   };
 
   return (
@@ -80,6 +92,7 @@ export function AuthProvider({ children }) {
         logout,
         refreshUser,
         updateCurrentUser,
+        replaceSessionToken,
       }}
     >
       {children}

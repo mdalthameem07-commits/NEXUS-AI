@@ -17,6 +17,7 @@ export function signToken(user) {
       email: user.email,
       role: user.role,
       name: user.name,
+      tv: typeof user.tokenVersion === 'number' ? user.tokenVersion : 0,
     },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn }
@@ -61,6 +62,12 @@ export async function authenticate(req, res, next) {
 
     if (user.status !== 'Active') {
       return res.status(403).json({ error: 'Account is inactive. Contact an administrator.' });
+    }
+
+    const decodedTv = typeof decoded.tv === 'number' ? decoded.tv : 0;
+    const userTv = typeof user.tokenVersion === 'number' ? user.tokenVersion : 0;
+    if (decodedTv !== userTv) {
+      return res.status(401).json({ error: 'Session expired or revoked. Please sign in again.' });
     }
 
     req.user = user;

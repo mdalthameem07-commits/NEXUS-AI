@@ -54,6 +54,14 @@ function TicketsRouteGate() {
   return <TicketsPage mineOnly={false} />;
 }
 
+function AnalyticsRouteGate() {
+  const { user } = useAuth();
+  if (user?.role === 'Employee') {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <AnalyticsPage />;
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -124,7 +132,7 @@ export default function App() {
               path="/analytics"
               element={
                 <ProtectedRoute>
-                  <AnalyticsPage />
+                  <AnalyticsRouteGate />
                 </ProtectedRoute>
               }
             />

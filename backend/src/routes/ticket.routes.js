@@ -11,7 +11,7 @@ import path from 'path';
 import { getDB } from '../config/db.js';
 import env from '../config/env.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
-import { ticketAttachmentUpload } from '../middleware/upload.js';
+import { ticketAttachmentUpload, validateUploadedSignatures } from '../middleware/upload.js';
 import { createNotificationsForUsers } from '../services/notification.service.js';
 import { triggerImmediatePush } from '../services/powerbi.service.js';
 import { archiveTicketToRecycleBin } from '../services/recycleBin.service.js';
@@ -326,6 +326,7 @@ router.post(
   '/',
   authenticate,
   ticketAttachmentUpload.array('attachments', 5),
+  validateUploadedSignatures,
   async (req, res, next) => {
     try {
       const db = getDB();
@@ -760,8 +761,13 @@ router.get('/:id/attachments/:filename', authenticate, async (req, res, next) =>
       return res.status(404).json({ error: 'Attachment file is missing from storage.' });
     }
 
+    const safeDownloadName = path
+      .basename(attachment.originalName || safeFilename)
+      .replace(/["\r\n]/g, '_');
     res.setHeader('Content-Type', attachment.mimeType || 'application/octet-stream');
-    res.setHeader('Content-Disposition', `inline; filename="${attachment.originalName}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
+    res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName}"`);
     fs.createReadStream(filePath).pipe(res);
   } catch (err) {
     next(err);

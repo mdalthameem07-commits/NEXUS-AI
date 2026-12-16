@@ -6,6 +6,7 @@ import express from 'express';
 import cors from 'cors';
 import env from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import authRoutes from './routes/auth.routes.js';
 import ticketRoutes from './routes/ticket.routes.js';
 import toolsRoutes from './routes/tools.routes.js';
@@ -19,6 +20,9 @@ import aiRoutes from './routes/ai.routes.js';
 import notificationsRoutes from './routes/notifications.routes.js';
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(securityHeaders);
 
 // Configure CORS for separate frontend static host (Netlify/Vercel) and API host (Render)
 app.use(

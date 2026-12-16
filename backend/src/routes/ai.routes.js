@@ -9,9 +9,16 @@ import crypto from 'crypto';
 import { getDB } from '../config/db.js';
 import env from '../config/env.js';
 import { authenticate } from '../middleware/auth.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 
 const router = express.Router();
 const ALLOWED_CHANNELS = new Set(['dashboard', 'create-ticket', 'assistant']);
+const aiChatLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 30,
+  keyGenerator: (req) => `ai:${req.user?._id?.toString() || req.ip}`,
+  message: 'AI Assistant rate limit reached. Please wait a minute before sending more prompts.',
+});
 
 function normalizeChannel(raw) {
   return ALLOWED_CHANNELS.has(raw) ? raw : 'dashboard';
@@ -199,7 +206,7 @@ router.delete('/history', authenticate, async (req, res, next) => {
  * Runs Gemini with automatic fallback to OpenAI / live MongoDB Nexus AI engine,
  * and persists both user and assistant messages in MongoDB `ai_conversations`.
  */
-router.post('/chat', authenticate, async (req, res, next) => {
+router.post('/chat', authenticate, aiChatLimiter, async (req, res, next) => {
   try {
     const db = getDB();
     const rawMessage = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
@@ -288,14 +295,14 @@ router.post('/chat', authenticate, async (req, res, next) => {
     } else if (qLower.includes('knowledge') || qLower.includes('kb') || qLower.includes('guide')) {
       suggestedRoute = '/knowledge-base';
     } else if (qLower.includes('analytic') || qLower.includes('report')) {
-      suggestedRoute = '/analytics';
+      suggestedRoute = req.user.role === 'Employee' ? '/my-tickets' : '/analytics';
     } else if (qLower.includes('setting')) {
       suggestedRoute = '/settings';
     } else if (specificTicket) {
       suggestedRoute = `/tickets/${specificTicket.ticketNumber}`;
-    } else if (qLower.includes('remote') && req.user.role !== 'Employee') {
+    } else if (qLower.includes('remote') && req.user.role === 'Technician') {
       suggestedRoute = '/tickets?tool=remote';
-    } else if (qLower.includes('diagnostic') && req.user.role !== 'Employee') {
+    } else if (qLower.includes('diagnostic') && req.user.role === 'Technician') {
       suggestedRoute = '/tickets?tool=diagnostics';
     }
 
