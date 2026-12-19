@@ -1,8 +1,8 @@
 /**
  * Admin Recycle Bin service.
- * Soft-deletes Tickets (with full messages, activity log, and disk attachments)
- * and Knowledge Base articles into MongoDB `recycle_bin` for 30 days, allowing
- * full restoration into their original collection or permanent purge.
+ * Soft-deletes Tickets (with full messages, activity log, and disk attachments),
+ * Knowledge Base articles, and User accounts into MongoDB `recycle_bin` for 30 days,
+ * allowing full restoration into their original collection or permanent purge.
  */
 import fs from 'fs';
 import path from 'path';
@@ -148,13 +148,99 @@ export async function archiveKbToRecycleBin(db, article, actor) {
 }
 
 /**
+ * Moves a deleted User account into the Admin Recycle Bin for 30-day recovery.
+ * Active ticket assignments are cleared cleanly while preserving created-by history.
+ */
+export async function archiveUserToRecycleBin(db, targetUser, actor) {
+  const deletedAt = new Date();
+  const expiresAt = new Date(deletedAt.getTime() + RECYCLE_RETENTION_DAYS * DAY_MS);
+
+  const [dept, aiConversations, ticketUnassignRes] = await Promise.all([
+    targetUser.departmentId
+      ? db.collection('departments').findOne({ _id: targetUser.departmentId })
+      : null,
+    db.collection('ai_conversations').find({ userId: targetUser._id }).toArray(),
+    db.collection('tickets').updateMany(
+      { assignedTo: targetUser._id },
+      { $set: { assignedTo: null, updatedAt: deletedAt } }
+    ),
+  ]);
+
+  const recycleDoc = {
+    itemType: 'user',
+    itemId: targetUser._id,
+    ticketNumber: null,
+    title: targetUser.name,
+    email: targetUser.email,
+    userRole: targetUser.role,
+    category: targetUser.role,
+    status: targetUser.status || 'Active',
+    priority: null,
+    departmentId: targetUser.departmentId || null,
+    departmentName: dept?.name || 'IT Support',
+    assignedTo: null,
+    assigneeName: null,
+    createdByName: targetUser.email,
+    attachmentCount: 0,
+    messageCount: aiConversations.length,
+    unassignedTicketCount: ticketUnassignRes.modifiedCount || 0,
+    deletedBy: actor._id,
+    deletedByName: actor.name,
+    deletedAt,
+    expiresAt,
+    payload: {
+      user: targetUser,
+      aiConversations,
+    },
+  };
+
+  const insertRes = await db.collection('recycle_bin').insertOne(recycleDoc);
+
+  await Promise.all([
+    db.collection('notifications').deleteMany({ userId: targetUser._id }),
+    db.collection('ai_conversations').deleteMany({ userId: targetUser._id }),
+    db.collection('users').deleteOne({ _id: targetUser._id }),
+  ]);
+
+  return {
+    recycleId: insertRes.insertedId.toString(),
+    name: targetUser.name,
+    email: targetUser.email,
+    expiresAt,
+  };
+}
+
+/**
+ * Resolves a restored entity's departmentId, falling back to 'IT Support' or first active dept.
+ */
+async function resolveRestoredDepartment(db, originalDeptId, warnings, entityLabel) {
+  if (originalDeptId) {
+    const deptExists = await db.collection('departments').findOne({ _id: originalDeptId });
+    if (deptExists) {
+      return { departmentId: originalDeptId };
+    }
+  }
+
+  const fallbackDept =
+    (await db.collection('departments').findOne({ name: 'IT Support' })) ||
+    (await db.collection('departments').findOne({}));
+  if (!fallbackDept) {
+    return {
+      error: `Cannot restore ${entityLabel} because no active department exists.`,
+    };
+  }
+  warnings.push(`Original department was removed; restored to "${fallbackDept.name}".`);
+  return { departmentId: fallbackDept._id };
+}
+
+/**
  * Lists non-expired Recycle Bin items and summary counts for Admin review.
  */
 export async function listRecycleBinItems(db, { type = 'All', search = '' } = {}) {
   await purgeExpiredRecycleItems(db);
 
   const filter = {};
-  if (type === 'ticket' || type === 'kb') {
+  if (type === 'ticket' || type === 'kb' || type === 'user') {
     filter.itemType = type;
   }
 
@@ -164,6 +250,8 @@ export async function listRecycleBinItems(db, { type = 'All', search = '' } = {}
     const regex = new RegExp(escaped, 'i');
     filter.$or = [
       { title: regex },
+      { email: regex },
+      { userRole: regex },
       { ticketNumber: regex },
       { category: regex },
       { departmentName: regex },
@@ -172,7 +260,7 @@ export async function listRecycleBinItems(db, { type = 'All', search = '' } = {}
     ];
   }
 
-  const [docs, ticketCount, kbCount] = await Promise.all([
+  const [docs, ticketCount, kbCount, userCount] = await Promise.all([
     db
       .collection('recycle_bin')
       .find(filter, { projection: { payload: 0 } })
@@ -180,6 +268,7 @@ export async function listRecycleBinItems(db, { type = 'All', search = '' } = {}
       .toArray(),
     db.collection('recycle_bin').countDocuments({ itemType: 'ticket' }),
     db.collection('recycle_bin').countDocuments({ itemType: 'kb' }),
+    db.collection('recycle_bin').countDocuments({ itemType: 'user' }),
   ]);
 
   const nowMs = Date.now();
@@ -189,6 +278,8 @@ export async function listRecycleBinItems(db, { type = 'All', search = '' } = {}
     itemId: doc.itemId?.toString?.() || '',
     ticketNumber: doc.ticketNumber || null,
     title: doc.title,
+    email: doc.email || null,
+    userRole: doc.userRole || null,
     category: doc.category,
     status: doc.status || null,
     priority: doc.priority || null,
@@ -197,6 +288,7 @@ export async function listRecycleBinItems(db, { type = 'All', search = '' } = {}
     createdByName: doc.createdByName || null,
     attachmentCount: doc.attachmentCount || 0,
     messageCount: doc.messageCount || 0,
+    unassignedTicketCount: doc.unassignedTicketCount || 0,
     deletedByName: doc.deletedByName || 'Administrator',
     deletedAt: doc.deletedAt,
     expiresAt: doc.expiresAt,
@@ -206,9 +298,10 @@ export async function listRecycleBinItems(db, { type = 'All', search = '' } = {}
   return {
     items,
     counts: {
-      total: ticketCount + kbCount,
+      total: ticketCount + kbCount + userCount,
       tickets: ticketCount,
       kb: kbCount,
+      users: userCount,
     },
   };
 }
@@ -249,24 +342,16 @@ export async function restoreRecycleBinItem(db, recycleId, actor) {
     }
 
     // Verify original department still exists; otherwise assign default department
-    let resolvedDeptId = ticket.departmentId || null;
-    const deptExists = resolvedDeptId
-      ? await db.collection('departments').findOne({ _id: resolvedDeptId })
-      : null;
-
-    if (!deptExists) {
-      const fallbackDept =
-        (await db.collection('departments').findOne({ name: 'IT Support' })) ||
-        (await db.collection('departments').findOne({}));
-      if (!fallbackDept) {
-        return {
-          status: 400,
-          error: 'Cannot restore ticket because no active department exists.',
-        };
-      }
-      resolvedDeptId = fallbackDept._id;
-      warnings.push(`Original department was removed; restored to "${fallbackDept.name}".`);
+    const deptResolution = await resolveRestoredDepartment(
+      db,
+      ticket.departmentId || null,
+      warnings,
+      'ticket'
+    );
+    if (deptResolution.error) {
+      return { status: 400, error: deptResolution.error };
     }
+    const resolvedDeptId = deptResolution.departmentId;
 
     // Verify original assignee still exists; otherwise restore as Unassigned
     let resolvedAssignedTo = ticket.assignedTo || null;
@@ -353,6 +438,71 @@ export async function restoreRecycleBinItem(db, recycleId, actor) {
     };
   }
 
+  if (item.itemType === 'user') {
+    const archivedUser = item.payload?.user;
+    if (!archivedUser) {
+      return { status: 500, error: 'Corrupted user snapshot in Recycle Bin.' };
+    }
+
+    const normalizedEmail = String(archivedUser.email || '').trim().toLowerCase();
+    const existingConflict = await db.collection('users').findOne({
+      $or: [{ _id: archivedUser._id }, { email: normalizedEmail }],
+    });
+    if (existingConflict) {
+      return {
+        status: 409,
+        error: `A user account with email "${normalizedEmail}" already exists.`,
+      };
+    }
+
+    const deptResolution = await resolveRestoredDepartment(
+      db,
+      archivedUser.departmentId || null,
+      warnings,
+      'user'
+    );
+    if (deptResolution.error) {
+      return { status: 400, error: deptResolution.error };
+    }
+
+    const restoredUser = {
+      ...archivedUser,
+      email: normalizedEmail,
+      departmentId: deptResolution.departmentId,
+      updatedAt: now,
+    };
+
+    await db.collection('users').insertOne(restoredUser);
+
+    const aiConversations = Array.isArray(item.payload?.aiConversations)
+      ? item.payload.aiConversations
+      : [];
+    if (aiConversations.length > 0) {
+      await db
+        .collection('ai_conversations')
+        .insertMany(aiConversations, { ordered: false })
+        .catch(() => {});
+    }
+
+    await db.collection('recycle_bin').deleteOne({ _id: item._id });
+
+    if ((item.unassignedTicketCount || 0) > 0) {
+      warnings.push(
+        `${item.unassignedTicketCount} previously assigned ticket(s) remain Unassigned and can be reassigned if needed.`
+      );
+    }
+
+    return {
+      status: 200,
+      restored: true,
+      itemType: 'user',
+      title: restoredUser.name,
+      email: restoredUser.email,
+      role: restoredUser.role,
+      warnings,
+    };
+  }
+
   return { status: 400, error: `Unsupported Recycle Bin item type "${item.itemType}".` };
 }
 
@@ -383,7 +533,7 @@ export async function permanentlyDeleteRecycleItem(db, recycleId) {
  */
 export async function emptyRecycleBin(db, type = 'All') {
   const filter = {};
-  if (type === 'ticket' || type === 'kb') {
+  if (type === 'ticket' || type === 'kb' || type === 'user') {
     filter.itemType = type;
   }
 

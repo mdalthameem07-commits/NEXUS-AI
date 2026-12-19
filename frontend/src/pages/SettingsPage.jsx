@@ -27,6 +27,13 @@ import {
   Paperclip,
   MessageSquare,
   Lock,
+  UserPlus,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Wand2,
+  XCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -76,6 +83,22 @@ export default function SettingsPage() {
   // Admin: Users directory state
   const [usersList, setUsersList] = useState([]);
   const [userSearch, setUserSearch] = useState('');
+  const [createUserModal, setCreateUserModal] = useState(null); // null | { presetRole: 'Employee' | 'Admin' }
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserRole, setNewUserRole] = useState('Employee');
+  const [newUserDeptId, setNewUserDeptId] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [showNewUserPass, setShowNewUserPass] = useState(false);
+  const [creatingUser, setCreatingUser] = useState(false);
+
+  // Admin: Reset User Password & Delete User modals state
+  const [resetPwdModal, setResetPwdModal] = useState(null); // null | targetUser
+  const [resetPwdValue, setResetPwdValue] = useState('');
+  const [showResetPwd, setShowResetPwd] = useState(false);
+  const [resettingPwd, setResettingPwd] = useState(false);
+  const [deleteUserModal, setDeleteUserModal] = useState(null); // null | targetUser
+  const [deletingUser, setDeletingUser] = useState(false);
 
   // Admin: Departments state
   const [departments, setDepartments] = useState([]);
@@ -103,7 +126,7 @@ export default function SettingsPage() {
 
   // Admin: Recycle Bin state (Tickets & KB articles, 30-day retention)
   const [recycleItems, setRecycleItems] = useState([]);
-  const [recycleCounts, setRecycleCounts] = useState({ total: 0, tickets: 0, kb: 0 });
+  const [recycleCounts, setRecycleCounts] = useState({ total: 0, tickets: 0, kb: 0, users: 0 });
   const [recycleTypeFilter, setRecycleTypeFilter] = useState('All');
   const [recycleSearch, setRecycleSearch] = useState('');
   const [recycleLoading, setRecycleLoading] = useState(false);
@@ -271,6 +294,85 @@ export default function SettingsPage() {
     }
   };
 
+  const generateStrongTempPassword = () => {
+    const suffix = Math.floor(1000 + Math.random() * 9000);
+    return `Nexus@${suffix}!`;
+  };
+
+  const openCreateUserModal = (presetRole = 'Employee') => {
+    setNewUserName('');
+    setNewUserEmail('');
+    setNewUserRole(presetRole);
+    setNewUserDeptId(departments[0]?._id || '');
+    setNewUserPassword('');
+    setShowNewUserPass(false);
+    setCreateUserModal({ presetRole });
+  };
+
+  const handleCreateUserSubmit = async (e) => {
+    e.preventDefault();
+    setCreatingUser(true);
+    try {
+      const res = await apiRequest('/api/users', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: newUserName,
+          email: newUserEmail,
+          password: newUserPassword,
+          role: newUserRole,
+          departmentId: newUserDeptId || undefined,
+        }),
+      });
+      showToast(`Created ${res.user.role} account for ${res.user.name}.`, 'success');
+      setCreateUserModal(null);
+      loadUsers();
+      loadDepartments();
+    } catch (err) {
+      showToast(err.message || 'Failed to create user account.', 'error');
+    } finally {
+      setCreatingUser(false);
+    }
+  };
+
+  const handleUserRoleChange = async (targetUser, nextRole) => {
+    if (targetUser.role === nextRole) return;
+    try {
+      await apiRequest(`/api/users/${targetUser._id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role: nextRole }),
+      });
+      showToast(`Changed ${targetUser.name}'s role to ${nextRole} (previous sessions revoked).`, 'success');
+      loadUsers();
+    } catch (err) {
+      showToast(err.message || 'Failed to change user role.', 'error');
+    }
+  };
+
+  const openResetPasswordModal = (targetUser) => {
+    setResetPwdValue('');
+    setShowResetPwd(false);
+    setResetPwdModal(targetUser);
+  };
+
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (!resetPwdModal) return;
+    setResettingPwd(true);
+    try {
+      await apiRequest(`/api/users/${resetPwdModal._id}/reset-password`, {
+        method: 'POST',
+        body: JSON.stringify({ newPassword: resetPwdValue }),
+      });
+      showToast(`Password reset for ${resetPwdModal.name} (active sessions revoked).`, 'success');
+      setResetPwdModal(null);
+      setResetPwdValue('');
+    } catch (err) {
+      showToast(err.message || 'Failed to reset password.', 'error');
+    } finally {
+      setResettingPwd(false);
+    }
+  };
+
   const handleToggleUserStatus = async (targetUser) => {
     const nextStatus = targetUser.status === 'Active' ? 'Inactive' : 'Active';
     try {
@@ -278,10 +380,32 @@ export default function SettingsPage() {
         method: 'PATCH',
         body: JSON.stringify({ status: nextStatus }),
       });
-      showToast(`${targetUser.name} set to ${nextStatus}.`, 'success');
+      showToast(
+        nextStatus === 'Inactive'
+          ? `${targetUser.name} deactivated and signed-in sessions revoked.`
+          : `${targetUser.name} activated.`,
+        'success'
+      );
       loadUsers();
     } catch (err) {
       showToast(err.message || 'Could not update user status.', 'error');
+    }
+  };
+
+  const handleDeleteUserConfirm = async () => {
+    if (!deleteUserModal) return;
+    setDeletingUser(true);
+    try {
+      await apiRequest(`/api/users/${deleteUserModal._id}`, { method: 'DELETE' });
+      showToast(`User "${deleteUserModal.name}" moved to Recycle Bin (30-day recovery).`, 'success');
+      setDeleteUserModal(null);
+      loadUsers();
+      loadDepartments();
+      loadRecycleBin(recycleTypeFilter, recycleSearch);
+    } catch (err) {
+      showToast(err.message || 'Failed to delete user.', 'error');
+    } finally {
+      setDeletingUser(false);
     }
   };
 
@@ -414,16 +538,21 @@ export default function SettingsPage() {
       const res = await apiRequest(`/api/settings/recycle-bin/${item._id}/restore`, {
         method: 'POST',
       });
-      const label =
-        item.itemType === 'ticket'
-          ? `Ticket ${res.ticketNumber || item.ticketNumber} restored to its previous place.`
-          : `Knowledge Base article "${res.title || item.title}" restored.`;
+      let label = `Knowledge Base article "${res.title || item.title}" restored.`;
+      if (item.itemType === 'ticket') {
+        label = `Ticket ${res.ticketNumber || item.ticketNumber} restored to its previous place.`;
+      } else if (item.itemType === 'user') {
+        label = `User "${res.title || item.title}" restored to User Directory.`;
+      }
       showToast(label, 'success');
       if (Array.isArray(res.warnings) && res.warnings.length > 0) {
         showToast(res.warnings.join(' '), 'info');
       }
       await loadRecycleBin(recycleTypeFilter, recycleSearch);
       loadDepartments();
+      if (item.itemType === 'user') {
+        loadUsers();
+      }
     } catch (err) {
       showToast(err.message || 'Failed to restore item.', 'error');
     } finally {
@@ -704,30 +833,41 @@ export default function SettingsPage() {
                 <div>
                   <h2 style={{ fontSize: '1.15rem', fontWeight: 700 }}>Team &amp; User Management</h2>
                   <p style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
-                    Manage user departments and account status (Technicians are provisioned via seed; new sign-ups join as Employee)
+                    Create Employee, Technician, or Admin accounts, update roles &amp; departments, reset passwords, or deactivate access.
                   </p>
                 </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    loadUsers();
-                  }}
-                  style={{ display: 'flex', gap: 8 }}
-                >
-                  <input
-                    type="text"
-                    className="nexus-input"
-                    placeholder="Search users..."
-                    value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
-                    style={{ width: 220 }}
-                  />
-                  <button type="submit" className="btn-outline">Filter</button>
-                </form>
+
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      loadUsers();
+                    }}
+                    style={{ display: 'flex', gap: 8 }}
+                  >
+                    <input
+                      type="text"
+                      className="nexus-input"
+                      placeholder="Search users..."
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      style={{ width: 200 }}
+                    />
+                    <button type="submit" className="btn-outline">Filter</button>
+                  </form>
+                  <button
+                    type="button"
+                    className="btn-neon"
+                    onClick={() => openCreateUserModal('Employee')}
+                    style={{ fontSize: '0.82rem' }}
+                  >
+                    <UserPlus size={15} /> Add User
+                  </button>
+                </div>
               </div>
 
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
+                <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', fontSize: '0.86rem' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: '#94a3b8', textAlign: 'left' }}>
                       <th style={{ padding: '10px 8px' }}>Name</th>
@@ -739,40 +879,131 @@ export default function SettingsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {usersList.map((u) => (
-                      <tr key={u._id} style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.1)' }}>
-                        <td style={{ padding: '11px 8px', fontWeight: 600 }}>{u.name}</td>
-                        <td style={{ padding: '11px 8px', color: '#cbd5e1' }}>{u.email}</td>
-                        <td style={{ padding: '11px 8px' }}>
-                          <RoleBadge role={u.role} />
-                        </td>
-                        <td style={{ padding: '11px 8px' }}>
-                          <select
-                            className="nexus-select"
-                            value={u.departmentId || ''}
-                            onChange={(e) => handleUserDepartmentChange(u, e.target.value)}
-                            style={{ padding: '5px 8px', fontSize: '0.8rem', width: 150 }}
-                          >
-                            {departments.map((d) => (
-                              <option key={d._id} value={d._id}>{d.name}</option>
-                            ))}
-                          </select>
-                        </td>
-                        <td style={{ padding: '11px 8px' }}>
-                          <StatusBadge status={u.status} />
-                        </td>
-                        <td style={{ padding: '11px 8px', textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            className="btn-outline"
-                            style={{ padding: '5px 10px', fontSize: '0.78rem' }}
-                            onClick={() => handleToggleUserStatus(u)}
-                          >
-                            {u.status === 'Active' ? 'Deactivate' : 'Activate'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {usersList.map((u) => {
+                      const isSelf = user?._id === u._id;
+                      return (
+                        <tr key={u._id} style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.1)' }}>
+                          <td style={{ padding: '11px 8px', fontWeight: 600 }}>
+                            {u.name}
+                            {isSelf && (
+                              <span style={{ marginLeft: 6, fontSize: '0.7rem', color: '#38bdf8' }}>(You)</span>
+                            )}
+                          </td>
+                          <td style={{ padding: '11px 8px', color: '#cbd5e1' }}>{u.email}</td>
+                          <td style={{ padding: '11px 8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <select
+                                className="nexus-select"
+                                value={u.role}
+                                disabled={isSelf}
+                                title={isSelf ? 'Cannot change role of your own active session' : 'Change account role'}
+                                onChange={(e) => handleUserRoleChange(u, e.target.value)}
+                                style={{ padding: '5px 8px', fontSize: '0.8rem', width: 125 }}
+                              >
+                                <option value="Employee">Employee</option>
+                                <option value="Technician">Technician</option>
+                                <option value="Admin">Admin</option>
+                              </select>
+                            </div>
+                          </td>
+                          <td style={{ padding: '11px 8px' }}>
+                            <select
+                              className="nexus-select"
+                              value={u.departmentId || ''}
+                              onChange={(e) => handleUserDepartmentChange(u, e.target.value)}
+                              style={{ padding: '5px 8px', fontSize: '0.8rem', width: 150 }}
+                            >
+                              {departments.map((d) => (
+                                <option key={d._id} value={d._id}>{d.name}</option>
+                              ))}
+                            </select>
+                          </td>
+                          <td style={{ padding: '11px 8px' }}>
+                            <StatusBadge status={u.status} />
+                          </td>
+                          <td style={{ padding: '11px 8px', textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 14 }}>
+                              <button
+                                type="button"
+                                onClick={() => openResetPasswordModal(u)}
+                                title="Reset Password"
+                                aria-label={`Reset password for ${u.name}`}
+                                style={{
+                                  background: 'transparent',
+                                  border: 'none',
+                                  padding: 4,
+                                  color: '#6366f1',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  borderRadius: 6,
+                                  transition: 'transform 0.15s ease, color 0.15s ease',
+                                }}
+                              >
+                                <KeyRound size={17} strokeWidth={2} />
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isSelf}
+                                onClick={() => handleToggleUserStatus(u)}
+                                title={
+                                  isSelf
+                                    ? 'Cannot deactivate your own active session'
+                                    : u.status === 'Active'
+                                      ? 'Deactivate User'
+                                      : 'Activate User'
+                                }
+                                aria-label={u.status === 'Active' ? `Deactivate ${u.name}` : `Activate ${u.name}`}
+                                style={{
+                                  background: 'transparent',
+                                  border: 'none',
+                                  padding: 4,
+                                  color: u.status === 'Active' ? '#6366f1' : '#34d399',
+                                  opacity: isSelf ? 0.35 : 1,
+                                  cursor: isSelf ? 'not-allowed' : 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  borderRadius: 6,
+                                  transition: 'transform 0.15s ease, color 0.15s ease',
+                                }}
+                              >
+                                {u.status === 'Active' ? (
+                                  <XCircle size={17} strokeWidth={2} />
+                                ) : (
+                                  <CheckCircle2 size={17} strokeWidth={2} />
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isSelf}
+                                onClick={() => setDeleteUserModal(u)}
+                                title={isSelf ? 'Cannot delete your own active account' : 'Delete User'}
+                                aria-label={`Delete ${u.name}`}
+                                style={{
+                                  background: 'transparent',
+                                  border: 'none',
+                                  padding: 4,
+                                  color: '#ef4444',
+                                  opacity: isSelf ? 0.35 : 1,
+                                  cursor: isSelf ? 'not-allowed' : 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  borderRadius: 6,
+                                  transition: 'transform 0.15s ease, color 0.15s ease',
+                                }}
+                              >
+                                <Trash2 size={17} strokeWidth={2} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -875,7 +1106,7 @@ export default function SettingsPage() {
                     <RotateCcw size={18} color="#00d2ff" /> Admin Recycle Bin
                   </h2>
                   <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 3 }}>
-                    Accidentally deleted tickets (with messages, activity log, attachments) and Knowledge Base articles stay here for <strong>30 days</strong> before permanent purge.
+                    Accidentally deleted tickets (with messages, activity log, attachments), Knowledge Base articles, and User accounts stay here for <strong>30 days</strong> before permanent purge.
                   </p>
                 </div>
 
@@ -907,6 +1138,7 @@ export default function SettingsPage() {
                   {[
                     { key: 'All', label: `All (${recycleCounts.total})` },
                     { key: 'ticket', label: `Tickets (${recycleCounts.tickets})` },
+                    { key: 'user', label: `Users (${recycleCounts.users || 0})` },
                     { key: 'kb', label: `Knowledge Base (${recycleCounts.kb})` },
                   ].map((pill) => {
                     const selected = recycleTypeFilter === pill.key;
@@ -938,7 +1170,7 @@ export default function SettingsPage() {
                     <input
                       type="text"
                       className="nexus-input"
-                      placeholder="Search #TK-, title, dept, deleted by..."
+                      placeholder="Search #TK-, name, email, dept, deleted by..."
                       value={recycleSearch}
                       onChange={(e) => setRecycleSearch(e.target.value)}
                       onKeyDown={(e) => {
@@ -978,13 +1210,14 @@ export default function SettingsPage() {
                   <RotateCcw size={28} color="#38bdf8" style={{ margin: '0 auto 10px', opacity: 0.7 }} />
                   <div style={{ fontWeight: 600, color: '#e2e8f0', marginBottom: 4 }}>Recycle Bin is empty</div>
                   <div style={{ fontSize: '0.82rem' }}>
-                    Deleted tickets and Knowledge Base articles will appear here for 30 days.
+                    Deleted tickets, Knowledge Base articles, and users will appear here for 30 days.
                   </div>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {recycleItems.map((item) => {
                     const isTicket = item.itemType === 'ticket';
+                    const isUser = item.itemType === 'user';
                     return (
                       <div
                         key={item._id}
@@ -1005,10 +1238,16 @@ export default function SettingsPage() {
                             <span
                               className="badge"
                               style={{
-                                background: isTicket ? 'rgba(37, 99, 235, 0.2)' : 'rgba(139, 92, 246, 0.2)',
-                                color: isTicket ? '#60a5fa' : '#c4b5fd',
+                                background: isTicket
+                                  ? 'rgba(37, 99, 235, 0.2)'
+                                  : isUser
+                                  ? 'rgba(16, 185, 129, 0.18)'
+                                  : 'rgba(139, 92, 246, 0.2)',
+                                color: isTicket ? '#60a5fa' : isUser ? '#34d399' : '#c4b5fd',
                                 border: isTicket
                                   ? '1px solid rgba(59, 130, 246, 0.35)'
+                                  : isUser
+                                  ? '1px solid rgba(16, 185, 129, 0.38)'
                                   : '1px solid rgba(167, 139, 250, 0.35)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -1016,31 +1255,70 @@ export default function SettingsPage() {
                                 fontSize: '0.73rem',
                               }}
                             >
-                              {isTicket ? <Ticket size={12} /> : <BookOpen size={12} />}
-                              {isTicket ? `#${item.ticketNumber}` : 'KB Article'}
+                              {isTicket ? <Ticket size={12} /> : isUser ? <User size={12} /> : <BookOpen size={12} />}
+                              {isTicket ? `#${item.ticketNumber}` : isUser ? 'User Account' : 'KB Article'}
                             </span>
 
                             <span style={{ fontWeight: 700, fontSize: '0.94rem', color: '#f8fafc' }}>
                               {item.title}
                             </span>
 
-                            {item.category && (
-                              <span
-                                className="badge"
-                                style={{
-                                  background: 'rgba(14, 165, 233, 0.14)',
-                                  color: '#38bdf8',
-                                  border: '1px solid rgba(56, 189, 248, 0.3)',
-                                }}
-                              >
-                                {item.category}
-                              </span>
+                            {isUser ? (
+                              <>
+                                <RoleBadge role={item.userRole || item.category} />
+                                {item.status && (
+                                  <span
+                                    className="badge"
+                                    style={{
+                                      background:
+                                        item.status === 'Active'
+                                          ? 'rgba(16, 185, 129, 0.14)'
+                                          : 'rgba(244, 63, 94, 0.14)',
+                                      color: item.status === 'Active' ? '#34d399' : '#fda4af',
+                                      border:
+                                        item.status === 'Active'
+                                          ? '1px solid rgba(16, 185, 129, 0.32)'
+                                          : '1px solid rgba(244, 63, 94, 0.32)',
+                                    }}
+                                  >
+                                    {item.status}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              item.category && (
+                                <span
+                                  className="badge"
+                                  style={{
+                                    background: 'rgba(14, 165, 233, 0.14)',
+                                    color: '#38bdf8',
+                                    border: '1px solid rgba(56, 189, 248, 0.3)',
+                                  }}
+                                >
+                                  {item.category}
+                                </span>
+                              )
                             )}
                             {isTicket && item.priority && <PriorityBadge priority={item.priority} />}
                             {isTicket && item.status && <StatusBadge status={item.status} />}
                           </div>
 
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: '0.77rem', color: '#94a3b8' }}>
+                            {isUser && (
+                              <>
+                                <span>
+                                  Email: <strong style={{ color: '#cbd5e1' }}>{item.email}</strong>
+                                </span>
+                                <span>
+                                  Dept: <strong style={{ color: '#cbd5e1' }}>{item.departmentName || 'IT Support'}</strong>
+                                </span>
+                                {item.unassignedTicketCount > 0 && (
+                                  <span>
+                                    Unassigned on delete: <strong style={{ color: '#cbd5e1' }}>{item.unassignedTicketCount} ticket(s)</strong>
+                                  </span>
+                                )}
+                              </>
+                            )}
                             {isTicket && (
                               <>
                                 <span>
@@ -1444,6 +1722,378 @@ export default function SettingsPage() {
                 onClick={handleConfirmPermanentDelete}
               >
                 <Trash2 size={14} /> {purging ? 'Deleting...' : 'Delete Permanently'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin: Create User Account Modal (supports Employee, Technician, Admin via Role dropdown) */}
+      {createUserModal && (
+        <div
+          className="nexus-backdrop-pop"
+          onClick={() => setCreateUserModal(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.82)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+            zIndex: 1100,
+          }}
+        >
+          <div
+            className="nexus-card nexus-popup"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 500,
+              padding: 24,
+              background: 'rgba(8, 15, 36, 0.98)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                <UserPlus size={19} color="#00d2ff" />
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>
+                  Add New User Account
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateUserModal(null)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateUserSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 5 }}>
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  className="nexus-input"
+                  value={newUserName}
+                  onChange={(e) => setNewUserName(e.target.value)}
+                  placeholder="e.g. Priya Sharma"
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 5 }}>
+                  Email Address *
+                </label>
+                <input
+                  type="email"
+                  required
+                  className="nexus-input"
+                  value={newUserEmail}
+                  onChange={(e) => setNewUserEmail(e.target.value)}
+                  placeholder="user@nexusai.com"
+                />
+              </div>
+
+              <div className="grid-2" style={{ gap: 12 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 5 }}>
+                    Role *
+                  </label>
+                  <select
+                    className="nexus-select"
+                    value={newUserRole}
+                    onChange={(e) => setNewUserRole(e.target.value)}
+                  >
+                    <option value="Employee">Employee</option>
+                    <option value="Technician">Technician</option>
+                    <option value="Admin">Admin</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 5 }}>
+                    Department *
+                  </label>
+                  <select
+                    className="nexus-select"
+                    value={newUserDeptId}
+                    onChange={(e) => setNewUserDeptId(e.target.value)}
+                  >
+                    {departments.map((d) => (
+                      <option key={d._id} value={d._id}>{d.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>
+                    Initial Password *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewUserPassword(generateStrongTempPassword());
+                      setShowNewUserPass(true);
+                    }}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#38bdf8',
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <Wand2 size={12} /> Generate Strong Password
+                  </button>
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showNewUserPass ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    className="nexus-input"
+                    value={newUserPassword}
+                    onChange={(e) => setNewUserPassword(e.target.value)}
+                    placeholder="Min 8 chars + letter & number/symbol"
+                    style={{ paddingRight: 38 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewUserPass((v) => !v)}
+                    aria-label="Toggle password visibility"
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#94a3b8',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {showNewUserPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+                <button type="button" className="btn-outline" onClick={() => setCreateUserModal(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-neon" disabled={creatingUser}>
+                  {creatingUser ? 'Creating...' : `Create ${newUserRole}`}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Admin: Reset User Password Modal */}
+      {resetPwdModal && (
+        <div
+          className="nexus-backdrop-pop"
+          onClick={() => setResetPwdModal(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.82)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+            zIndex: 1100,
+          }}
+        >
+          <div
+            className="nexus-card nexus-popup"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 460,
+              padding: 24,
+              background: 'rgba(8, 15, 36, 0.98)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <KeyRound size={18} color="#38bdf8" />
+                <h3 style={{ fontSize: '1.08rem', fontWeight: 700, margin: 0 }}>
+                  Reset Password
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetPwdModal(null)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: 'rgba(6, 12, 30, 0.85)',
+                border: '1px solid rgba(56, 189, 248, 0.16)',
+                marginBottom: 14,
+                fontSize: '0.82rem',
+              }}
+            >
+              <div style={{ fontWeight: 700, color: '#f8fafc' }}>{resetPwdModal.name}</div>
+              <div style={{ color: '#94a3b8', marginTop: 2 }}>
+                {resetPwdModal.email} • <strong>{resetPwdModal.role}</strong>
+              </div>
+            </div>
+
+            <form onSubmit={handleResetPasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>
+                    New Password *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetPwdValue(generateStrongTempPassword());
+                      setShowResetPwd(true);
+                    }}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#38bdf8',
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <Wand2 size={12} /> Generate Strong Password
+                  </button>
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showResetPwd ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    className="nexus-input"
+                    value={resetPwdValue}
+                    onChange={(e) => setResetPwdValue(e.target.value)}
+                    placeholder="Min 8 chars + letter & number/symbol"
+                    style={{ paddingRight: 38 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetPwd((v) => !v)}
+                    aria-label="Toggle reset password visibility"
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#94a3b8',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {showResetPwd ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                <p style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: 6, marginBottom: 0 }}>
+                  All existing sessions for this user will be immediately revoked upon reset.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button type="button" className="btn-outline" onClick={() => setResetPwdModal(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-neon" disabled={resettingPwd}>
+                  {resettingPwd ? 'Resetting...' : 'Reset Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Admin: Confirm Delete User Modal */}
+      {deleteUserModal && (
+        <div
+          className="nexus-backdrop-pop"
+          onClick={() => setDeleteUserModal(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.82)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+            zIndex: 1100,
+          }}
+        >
+          <div
+            className="nexus-card nexus-popup"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              padding: 24,
+              background: 'rgba(8, 15, 36, 0.98)',
+              border: '1px solid rgba(244, 63, 94, 0.45)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+              <AlertTriangle size={20} color="#fb7185" />
+              <h3 style={{ fontSize: '1.08rem', fontWeight: 700, color: '#fda4af', margin: 0 }}>
+                Delete User Account?
+              </h3>
+            </div>
+
+            <p style={{ fontSize: '0.86rem', color: '#cbd5e1', lineHeight: 1.55, marginBottom: 18 }}>
+              Are you sure you want to delete <strong>{deleteUserModal.name}</strong> ({deleteUserModal.email})?
+              They will be moved to the <strong>Recycle Bin for 30 days</strong> so you can restore their account later, and any assigned tickets will become Unassigned.
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                type="button"
+                className="btn-outline"
+                disabled={deletingUser}
+                onClick={() => setDeleteUserModal(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                disabled={deletingUser}
+                onClick={handleDeleteUserConfirm}
+              >
+                <Trash2 size={14} /> {deletingUser ? 'Deleting...' : 'Delete User'}
               </button>
             </div>
           </div>
