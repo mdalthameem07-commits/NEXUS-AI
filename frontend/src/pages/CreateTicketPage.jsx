@@ -20,7 +20,6 @@ import {
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Common/Toast';
-import AssetImage from '../components/Common/AssetImage';
 
 const CATEGORIES = ['Hardware', 'Software', 'Network', 'Security'];
 const PRIORITIES = ['High', 'Medium', 'Low'];
@@ -502,10 +501,19 @@ export default function CreateTicketPage() {
             gap: 14,
           }}
         >
-          <AssetImage
-            name="ai-assistant"
-            alt="Nexus AI Assistant"
-            style={{ width: 150, height: 150, objectFit: 'contain' }}
+          <img
+            src="/assets/robot-assistant-3d.png"
+            alt="Nexus AI 3D Assistant"
+            className="robot-float-assistant"
+            style={{
+              width: 180,
+              height: 180,
+              objectFit: 'contain',
+              display: 'block',
+              background: 'transparent',
+              userSelect: 'none',
+              pointerEvents: 'none',
+            }}
           />
           <div style={{ fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 }}>
             Our AI Assistant<br />is here to help!

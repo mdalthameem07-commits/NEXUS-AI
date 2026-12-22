@@ -87,121 +87,20 @@ export function HeroHorizonGlobe() {
 
 export function CyberRobotWithTablet() {
   return (
-    <svg
-      viewBox="0 0 380 420"
-      fill="none"
-      aria-label="Nexus AI Robotic Assistant holding tablet"
-      style={{ width: '100%', maxWidth: 340, height: 'auto', display: 'block' }}
-    >
-      <defs>
-        <radialGradient id="robotAura" cx="50%" cy="46%" r="48%">
-          <stop offset="0%" stopColor="#00d2ff" stopOpacity="0.42" />
-          <stop offset="55%" stopColor="#2563eb" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#040814" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="shellWhite" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#e2e8f0" />
-          <stop offset="55%" stopColor="#94a3b8" />
-          <stop offset="100%" stopColor="#334155" />
-        </linearGradient>
-        <linearGradient id="shellDark" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#1e293b" />
-          <stop offset="100%" stopColor="#091126" />
-        </linearGradient>
-        <linearGradient id="tabletGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.88" />
-        </linearGradient>
-        <filter id="cyanGlow" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="5" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
-      <circle cx="190" cy="200" r="175" fill="url(#robotAura)" />
-
-      {/* Torso & Armored Shoulders */}
-      <path
-        d="M92 340 C98 258 134 228 190 228 C246 228 282 258 288 340 L264 388 L116 388 Z"
-        fill="url(#shellWhite)"
-        stroke="#38bdf8"
-        strokeOpacity="0.55"
-        strokeWidth="2"
-      />
-      <path
-        d="M132 246 L248 246 L236 355 L144 355 Z"
-        fill="url(#shellDark)"
-        stroke="#0ea5e9"
-        strokeOpacity="0.5"
-        strokeWidth="1.5"
-      />
-
-      {/* Shoulder Joint Glows */}
-      <circle cx="105" cy="272" r="22" fill="#0f172a" stroke="#00d2ff" strokeWidth="2.5" />
-      <circle cx="105" cy="272" r="9" fill="#00f2fe" filter="url(#cyanGlow)" />
-      <circle cx="275" cy="272" r="22" fill="#0f172a" stroke="#00d2ff" strokeWidth="2.5" />
-      <circle cx="275" cy="272" r="9" fill="#00f2fe" filter="url(#cyanGlow)" />
-
-      {/* Neck */}
-      <rect x="168" y="196" width="44" height="34" rx="10" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.8" />
-      <line x1="175" y1="208" x2="205" y2="208" stroke="#00d2ff" strokeWidth="2" />
-      <line x1="175" y1="218" x2="205" y2="218" stroke="#00d2ff" strokeOpacity="0.6" strokeWidth="2" />
-
-      {/* Robot Helmet & Visor */}
-      <rect x="122" y="72" width="136" height="128" rx="52" fill="url(#shellWhite)" stroke="#7dd3fc" strokeWidth="2.2" />
-      <rect x="136" y="106" width="108" height="62" rx="28" fill="#030712" stroke="#00d2ff" strokeWidth="2" />
-      {/* Glowing Cyber Eyes */}
-      <ellipse cx="166" cy="136" rx="13" ry="8" fill="#00f2fe" filter="url(#cyanGlow)" />
-      <ellipse cx="214" cy="136" rx="13" ry="8" fill="#00f2fe" filter="url(#cyanGlow)" />
-      {/* Smile / Voice Line */}
-      <path d="M174 156 Q 190 163 206 156" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
-
-      {/* Headset Ear Pods */}
-      <circle cx="118" cy="136" r="18" fill="#09132c" stroke="#00f2fe" strokeWidth="3" filter="url(#cyanGlow)" />
-      <circle cx="118" cy="136" r="7" fill="#00f2fe" />
-      <circle cx="262" cy="136" r="18" fill="#09132c" stroke="#00f2fe" strokeWidth="3" filter="url(#cyanGlow)" />
-      <circle cx="262" cy="136" r="7" fill="#00f2fe" />
-      <path d="M122 108 Q 190 48 258 108" stroke="#0ea5e9" strokeWidth="4" strokeLinecap="round" fill="none" />
-
-      {/* Forearms Holding Holographic Tablet */}
-      <path d="M98 286 L122 336 L148 326 L128 278 Z" fill="url(#shellWhite)" stroke="#38bdf8" strokeWidth="1.5" />
-      <path d="M282 286 L258 336 L232 326 L252 278 Z" fill="url(#shellWhite)" stroke="#38bdf8" strokeWidth="1.5" />
-
-      {/* Glowing Holographic Tablet */}
-      <rect
-        x="128"
-        y="252"
-        width="134"
-        height="98"
-        rx="12"
-        fill="url(#tabletGrad)"
-        stroke="#7dd3fc"
-        strokeWidth="2.5"
-        filter="url(#cyanGlow)"
-      />
-      <rect x="135" y="259" width="120" height="84" rx="8" fill="#04122e" fillOpacity="0.86" />
-      <text x="195" y="294" textAnchor="middle" fill="#ffffff" fontFamily="Inter, sans-serif" fontWeight="800" fontSize="15">
-        NEXUS <tspan fill="#00f2fe">AI</tspan>
-      </text>
-      <text x="195" y="311" textAnchor="middle" fill="#bae6fd" fontFamily="Inter, sans-serif" fontSize="8.5">
-        Your Smart IT Assistant
-      </text>
-      {/* Waveform */}
-      <path
-        d="M158 328 H172 L178 320 L184 334 L190 317 L196 333 L202 323 L208 328 H232"
-        stroke="#00f2fe"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      {/* Robotic Fingers Gripping Tablet */}
-      <rect x="122" y="294" width="14" height="24" rx="5" fill="#e2e8f0" stroke="#0ea5e9" strokeWidth="1.5" />
-      <rect x="254" y="294" width="14" height="24" rx="5" fill="#e2e8f0" stroke="#0ea5e9" strokeWidth="1.5" />
-    </svg>
+    <img
+      src="/assets/robot-landing-3d.png"
+      alt="Nexus AI 3D Robotic Assistant holding holographic tablet"
+      className="robot-float-hero"
+      style={{
+        width: '100%',
+        maxWidth: 340,
+        height: 'auto',
+        display: 'block',
+        background: 'transparent',
+        userSelect: 'none',
+        pointerEvents: 'none',
+      }}
+    />
   );
 }
 

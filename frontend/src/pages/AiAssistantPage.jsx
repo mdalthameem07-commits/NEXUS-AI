@@ -157,52 +157,25 @@ function HeroAiRobotIllustration({ greetingText = 'How can I help you today?' })
         <Headphones size={19} color="#00d2ff" />
       </div>
 
-      {/* 3D-Styled Glowing Cyber Robot SVG */}
-      <svg viewBox="0 0 210 210" style={{ width: 205, height: 205, zIndex: 2, marginRight: 24 }} aria-hidden="true">
-        <defs>
-          <linearGradient id="botBodyGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#f8fafc" />
-            <stop offset="55%" stopColor="#cbd5e1" />
-            <stop offset="100%" stopColor="#64748b" />
-          </linearGradient>
-          <linearGradient id="botChestGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#6366f1" />
-            <stop offset="100%" stopColor="#00d2ff" />
-          </linearGradient>
-        </defs>
-
-        {/* Bottom glowing platform ring */}
-        <ellipse cx="110" cy="192" rx="74" ry="12" fill="rgba(0, 210, 255, 0.16)" stroke="#00d2ff" strokeWidth="1.5" />
-
-        {/* Left extended hand */}
-        <path d="M72 132 Q42 126 30 112" stroke="#cbd5e1" strokeWidth="12" strokeLinecap="round" fill="none" />
-        <circle cx="28" cy="110" r="8" fill="#e2e8f0" stroke="#38bdf8" strokeWidth="1.5" />
-
-        {/* Right arm */}
-        <path d="M148 134 Q166 150 158 170" stroke="#cbd5e1" strokeWidth="12" strokeLinecap="round" fill="none" />
-
-        {/* Torso */}
-        <rect x="74" y="114" width="72" height="68" rx="22" fill="url(#botBodyGrad)" stroke="#38bdf8" strokeWidth="1.5" />
-        <rect x="92" y="128" width="36" height="36" rx="10" fill="rgba(15, 23, 42, 0.9)" stroke="#38bdf8" strokeWidth="1.5" />
-        <text x="110" y="153" textAnchor="middle" fill="url(#botChestGrad)" fontSize="22" fontWeight="900" fontFamily="Segoe UI">
-          N
-        </text>
-
-        {/* Headset band & ear cups */}
-        <path d="M62 66 C62 28, 158 28, 158 66" fill="none" stroke="#2563eb" strokeWidth="6" />
-        <rect x="52" y="56" width="14" height="32" rx="7" fill="#1e40af" stroke="#00d2ff" strokeWidth="1.5" />
-        <rect x="154" y="56" width="14" height="32" rx="7" fill="#1e40af" stroke="#00d2ff" strokeWidth="1.5" />
-
-        {/* Helmet head */}
-        <rect x="64" y="38" width="92" height="68" rx="28" fill="url(#botBodyGrad)" stroke="#7dd3fc" strokeWidth="1.6" />
-        {/* Visor */}
-        <rect x="74" y="50" width="72" height="44" rx="18" fill="#060e24" stroke="#38bdf8" strokeWidth="1.4" />
-        {/* Happy glowing eyes */}
-        <path d="M88 70 Q95 62 102 70" fill="none" stroke="#00f2fe" strokeWidth="4" strokeLinecap="round" />
-        <path d="M118 70 Q125 62 132 70" fill="none" stroke="#00f2fe" strokeWidth="4" strokeLinecap="round" />
-        {/* Smile */}
-        <path d="M104 82 Q110 87 116 82" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
+      {/* Transparent Floating 3D AI Assistant Robot */}
+      <img
+        src="/assets/robot-assistant-3d.png"
+        alt="NEXUS AI 3D Assistant welcoming you"
+        className="robot-float-assistant"
+        style={{
+          position: 'relative',
+          width: 232,
+          height: 232,
+          objectFit: 'contain',
+          zIndex: 2,
+          marginRight: 16,
+          flexShrink: 0,
+          display: 'block',
+          background: 'transparent',
+          userSelect: 'none',
+          pointerEvents: 'none',
+        }}
+      />
     </div>
   );
 }

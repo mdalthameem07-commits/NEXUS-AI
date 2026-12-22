@@ -102,25 +102,21 @@ function MiniSparkline({ color = '#00d2ff', points = '0,24 18,19 36,22 54,12 72,
 
 function CyberAssistantAvatar() {
   return (
-    <svg width="86" height="92" viewBox="0 0 96 104" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <defs>
-        <radialGradient id="botGlow" cx="50%" cy="48%" r="50%">
-          <stop offset="0%" stopColor="#00d2ff" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#040814" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="48" cy="52" r="46" fill="url(#botGlow)" />
-      <path d="M24 94 C26 74 36 68 48 68 C60 68 70 74 72 94 Z" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.6" />
-      <circle cx="48" cy="83" r="6" fill="#00f2fe" />
-      <rect x="26" y="20" width="44" height="42" rx="18" fill="#e2e8f0" stroke="#7dd3fc" strokeWidth="1.8" />
-      <rect x="31" y="30" width="34" height="20" rx="10" fill="#030712" stroke="#00d2ff" strokeWidth="1.4" />
-      <ellipse cx="41" cy="40" rx="4" ry="2.6" fill="#00f2fe" />
-      <ellipse cx="55" cy="40" rx="4" ry="2.6" fill="#00f2fe" />
-      <circle cx="23" cy="41" r="6" fill="#09132c" stroke="#00d2ff" strokeWidth="2" />
-      <circle cx="73" cy="41" r="6" fill="#09132c" stroke="#00d2ff" strokeWidth="2" />
-      <line x1="48" y1="20" x2="48" y2="11" stroke="#00f2fe" strokeWidth="2" />
-      <circle cx="48" cy="9" r="3" fill="#00f2fe" />
-    </svg>
+    <img
+      src="/assets/robot-dashboard-3d.png"
+      alt="NEXUS AI 3D Assistant"
+      className="robot-float-avatar"
+      style={{
+        width: 92,
+        height: 92,
+        objectFit: 'contain',
+        flexShrink: 0,
+        display: 'block',
+        background: 'transparent',
+        userSelect: 'none',
+        pointerEvents: 'none',
+      }}
+    />
   );
 }
 

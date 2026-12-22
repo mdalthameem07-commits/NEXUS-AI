@@ -315,6 +315,7 @@ textarea {
   );
   background-size: 260% 260%;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
@@ -1116,6 +1117,34 @@ section {
     0 0 24px rgba(14, 165, 233, 0.14);
 }
 
+/* Floating 3D Robot Mascot Animations (no box/background frame) */
+@keyframes robotFloatHero {
+  0%, 100% { transform: translateY(0px) rotate(-1deg); }
+  50% { transform: translateY(-10px) rotate(1.2deg); }
+}
+
+@keyframes robotFloatAvatar {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-4px) scale(1.03); }
+}
+
+@keyframes robotFloatAssistant {
+  0%, 100% { transform: translateY(0px) rotate(0.8deg); }
+  50% { transform: translateY(-8px) rotate(-1.2deg); }
+}
+
+.robot-float-hero {
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.42)) drop-shadow(0 0 22px rgba(0, 210, 255, 0.32));
+}
+
+.robot-float-avatar {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4)) drop-shadow(0 0 12px rgba(0, 210, 255, 0.34));
+}
+
+.robot-float-assistant {
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.42)) drop-shadow(0 0 22px rgba(139, 92, 246, 0.34)) drop-shadow(0 0 12px rgba(0, 210, 255, 0.25));
+}
+
 /* Respect Reduced Motion Globally */
 @media (prefers-reduced-motion: reduce) {
   .nexus-mesh-blob,
@@ -1131,7 +1160,10 @@ section {
   .nexus-skeleton,
   .chart-area-fade,
   .chart-bar-grow,
-  .typing-dots span {
+  .typing-dots span,
+  .robot-float-hero,
+  .robot-float-avatar,
+  .robot-float-assistant {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;

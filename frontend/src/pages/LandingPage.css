@@ -178,7 +178,6 @@
   margin-right: -46px;
   flex-shrink: 0;
   filter: drop-shadow(0 0 28px rgba(0, 210, 255, 0.28));
-  animation: floatLite 6s ease-in-out infinite;
 }
 
 .landing-preview-card {
