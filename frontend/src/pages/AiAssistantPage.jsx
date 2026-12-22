@@ -88,7 +88,7 @@ function HeroAiRobotIllustration({ greetingText = 'How can I help you today?' })
           boxShadow: '0 8px 24px rgba(0, 210, 255, 0.16)',
           fontSize: '0.78rem',
           fontWeight: 600,
-          color: '#e2e8f0',
+          color: 'var(--text-secondary)',
           display: 'flex',
           alignItems: 'flex-start',
           gap: 7,
@@ -351,7 +351,7 @@ export default function AiAssistantPage() {
           title: 'Create Ticket',
           desc: 'Submit a new IT support request',
           icon: Ticket,
-          color: '#38bdf8',
+          color: 'var(--accent-cyan-text)',
           bg: 'linear-gradient(145deg, rgba(14, 116, 144, 0.32), rgba(11, 20, 48, 0.92))',
           onClick: () => navigate('/tickets/new'),
         }
@@ -359,7 +359,7 @@ export default function AiAssistantPage() {
           title: isTechnician ? 'My Performance' : 'View Analytics',
           desc: isTechnician ? 'Review your ticket response stats' : 'Explore reports & SLA insights',
           icon: BarChart2,
-          color: '#38bdf8',
+          color: 'var(--accent-cyan-text)',
           bg: 'linear-gradient(145deg, rgba(14, 116, 144, 0.32), rgba(11, 20, 48, 0.92))',
           onClick: () => navigate('/analytics'),
         },
@@ -414,7 +414,7 @@ export default function AiAssistantPage() {
               borderRadius: 999,
               background: 'rgba(99, 102, 241, 0.2)',
               border: '1px solid rgba(139, 92, 246, 0.45)',
-              color: '#c4b5fd',
+              color: 'var(--accent-purple-text)',
               fontSize: '0.78rem',
               fontWeight: 600,
             }}
@@ -436,16 +436,16 @@ export default function AiAssistantPage() {
             <span aria-hidden="true">👋</span>
           </h1>
 
-          <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.45, maxWidth: 560 }}>
+          <p style={{ fontSize: '1.05rem', color: 'var(--text-secondary)', lineHeight: 1.45, maxWidth: 560 }}>
             Ask anything, get instant help with{' '}
             <span style={{ color: '#a78bfa', fontWeight: 700 }}>NEXUS AI</span> Assistant.
           </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
             {[
-              { icon: Zap, label: 'Smart Responses', color: '#fbbf24' },
+              { icon: Zap, label: 'Smart Responses', color: 'var(--accent-amber-text)' },
               { icon: BarChart2, label: 'Real-time Insights', color: '#a855f7' },
-              { icon: ShieldCheck, label: 'Powered by AI', color: '#34d399' },
+              { icon: ShieldCheck, label: 'Powered by AI', color: 'var(--accent-green-text)' },
             ].map((pill) => {
               const Icon = pill.icon;
               return (
@@ -457,10 +457,10 @@ export default function AiAssistantPage() {
                     gap: 7,
                     padding: '7px 13px',
                     borderRadius: 10,
-                    background: 'rgba(11, 20, 46, 0.85)',
+                    background: 'var(--surface-subtle)',
                     border: '1px solid rgba(56, 189, 248, 0.2)',
                     fontSize: '0.8rem',
-                    color: '#e2e8f0',
+                    color: 'var(--text-secondary)',
                     fontWeight: 500,
                   }}
                 >
@@ -497,7 +497,7 @@ export default function AiAssistantPage() {
             gap: 10,
             padding: '8px 10px 8px 16px',
             borderRadius: 13,
-            background: 'rgba(8, 15, 36, 0.96)',
+            background: 'var(--surface-subtle)',
           }}
         >
           <Sparkles size={18} color="#a855f7" style={{ flexShrink: 0 }} />
@@ -513,7 +513,7 @@ export default function AiAssistantPage() {
               background: 'transparent',
               border: 'none',
               outline: 'none',
-              color: '#f8fafc',
+              color: 'var(--text-primary)',
               fontSize: '0.93rem',
               minWidth: 0,
             }}
@@ -526,7 +526,7 @@ export default function AiAssistantPage() {
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
               padding: 6,
               display: 'inline-flex',
@@ -644,13 +644,14 @@ export default function AiAssistantPage() {
                     maxWidth: '86%',
                     padding: '10px 14px',
                     borderRadius: 12,
-                    background: isUser ? 'rgba(124, 58, 237, 0.24)' : 'rgba(15, 23, 42, 0.88)',
+                    background: isUser ? 'rgba(37, 99, 235, 0.22)' : 'rgba(139, 92, 246, 0.16)',
                     border: isUser
-                      ? '1px solid rgba(168, 85, 247, 0.4)'
-                      : '1px solid rgba(56, 189, 248, 0.24)',
+                      ? '1px solid rgba(59, 130, 246, 0.42)'
+                      : '1px solid rgba(167, 139, 250, 0.36)',
+                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.14)',
                     fontSize: '0.86rem',
                     lineHeight: 1.5,
-                    color: '#f1f5f9',
+                    color: 'var(--text-primary)',
                   }}
                 >
                   <div style={{ fontSize: '0.71rem', fontWeight: 700, color: isUser ? '#c4b5fd' : '#38bdf8', marginBottom: 3 }}>
@@ -661,7 +662,25 @@ export default function AiAssistantPage() {
               );
             })}
             {sending && (
-              <div style={{ fontSize: '0.82rem', color: '#94a3b8', paddingLeft: 4 }}>
+              <div
+                style={{
+                  alignSelf: 'flex-start',
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  background: 'rgba(139, 92, 246, 0.14)',
+                  border: '1px solid rgba(167, 139, 250, 0.3)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  fontSize: '0.8rem',
+                  color: 'var(--accent-purple-text)',
+                }}
+              >
+                <span className="typing-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
                 NEXUS AI is analyzing your request...
               </div>
             )}
@@ -687,7 +706,7 @@ export default function AiAssistantPage() {
 
       {/* Quick Actions Row */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.92rem', fontWeight: 700, marginBottom: 12, color: '#f8fafc' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.92rem', fontWeight: 700, marginBottom: 12, color: 'var(--text-primary)' }}>
           <Zap size={16} color="#fbbf24" /> Quick Actions
         </div>
 
@@ -710,7 +729,7 @@ export default function AiAssistantPage() {
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   gap: 14,
-                  color: '#f8fafc',
+                  color: 'var(--text-primary)',
                 }}
               >
                 <div
@@ -731,7 +750,7 @@ export default function AiAssistantPage() {
                 <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{card.title}</div>
-                    <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: 3 }}>{card.desc}</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 3 }}>{card.desc}</div>
                   </div>
                   <ArrowRight size={16} color="#cbd5e1" style={{ flexShrink: 0 }} />
                 </div>
@@ -760,7 +779,7 @@ export default function AiAssistantPage() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {recentTickets.length === 0 ? (
-              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>No recent ticket updates yet.</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No recent ticket updates yet.</div>
             ) : (
               recentTickets.map((t, idx) => (
                 <div
@@ -785,11 +804,11 @@ export default function AiAssistantPage() {
                         flexShrink: 0,
                       }}
                     />
-                    <span style={{ color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       #{t.ticketNumber} {t.title}
                     </span>
                   </span>
-                  <span style={{ color: '#64748b', fontSize: '0.72rem', flexShrink: 0 }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', flexShrink: 0 }}>
                     {formatRelativeTime(t.updatedAt || t.createdAt)}
                   </span>
                 </div>
@@ -809,7 +828,7 @@ export default function AiAssistantPage() {
               'Ticket Analysis & Suggestions',
               'Performance Insights',
             ].map((cap) => (
-              <div key={cap} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8rem', color: '#cbd5e1' }}>
+              <div key={cap} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                 <CheckCircle2 size={14} color="#34d399" />
                 <span>{cap}</span>
               </div>
@@ -834,7 +853,7 @@ export default function AiAssistantPage() {
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: '0.98rem' }}>
               <Crown size={17} color="#fbbf24" /> NEXUS AI
             </div>
-            <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 6 }}>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 6 }}>
               Smarter Support. Greater Productivity.
             </p>
           </div>

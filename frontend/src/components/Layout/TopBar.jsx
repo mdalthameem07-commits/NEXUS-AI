@@ -30,7 +30,10 @@ export default function TopBar({ onOpenMobileNav }) {
   const [notificationsList, setNotificationsList] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [systemOnline, setSystemOnline] = useState(true);
-  const [highContrast, setHighContrast] = useState(false);
+  const [lightTheme, setLightTheme] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('nexus-theme') === 'light';
+  });
   const menuRef = useRef(null);
   const searchInputRef = useRef(null);
 
@@ -110,12 +113,17 @@ export default function TopBar({ onOpenMobileNav }) {
     await apiRequest('/api/notifications', { method: 'DELETE' }).catch(() => {});
   };
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', lightTheme ? 'light' : 'dark');
+    try {
+      localStorage.setItem('nexus-theme', lightTheme ? 'light' : 'dark');
+    } catch {
+      // ignore storage errors
+    }
+  }, [lightTheme]);
+
   const toggleThemeMode = () => {
-    setHighContrast((prev) => {
-      const next = !prev;
-      document.body.classList.toggle('theme-high-contrast', next);
-      return next;
-    });
+    setLightTheme((prev) => !prev);
   };
 
   const handleSearchSubmit = (e) => {
@@ -138,22 +146,7 @@ export default function TopBar({ onOpenMobileNav }) {
     .toUpperCase();
 
   return (
-    <header
-      style={{
-        height: 64,
-        padding: '0 22px',
-        borderBottom: '1px solid rgba(56, 189, 248, 0.2)',
-        background: 'rgba(5, 11, 26, 0.9)',
-        backdropFilter: 'blur(14px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 14,
-        position: 'sticky',
-        top: 0,
-        zIndex: 20,
-      }}
-    >
+    <header className="app-topbar">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, maxWidth: 500 }}>
         <button
           type="button"
@@ -197,9 +190,9 @@ export default function TopBar({ onOpenMobileNav }) {
               borderRadius: 6,
               fontSize: '0.7rem',
               fontWeight: 600,
-              color: '#94a3b8',
-              background: 'rgba(15, 23, 42, 0.9)',
-              border: '1px solid rgba(56, 189, 248, 0.24)',
+              color: 'var(--text-muted)',
+              background: 'var(--surface-subtle)',
+              border: '1px solid var(--border-subtle)',
               pointerEvents: 'none',
             }}
           >
@@ -217,11 +210,12 @@ export default function TopBar({ onOpenMobileNav }) {
             alignItems: 'center',
             gap: 6,
             fontSize: '0.8rem',
-            color: systemOnline ? '#4ade80' : '#fbbf24',
+            color: systemOnline ? 'var(--accent-green-text)' : 'var(--accent-amber-text)',
             fontWeight: 600,
           }}
         >
           <span
+            className={systemOnline ? 'status-pulse-dot' : undefined}
             style={{
               width: 8,
               height: 8,
@@ -248,15 +242,15 @@ export default function TopBar({ onOpenMobileNav }) {
           }}
           style={{
             position: 'relative',
-            background: 'rgba(11, 22, 52, 0.85)',
-            border: '1px solid rgba(56, 189, 248, 0.28)',
+            background: 'var(--glass-bg)',
+            border: '1px solid var(--border-subtle)',
             borderRadius: 10,
             width: 36,
             height: 36,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#cbd5e1',
+            color: 'var(--text-secondary)',
             cursor: 'pointer',
           }}
           aria-label="Notifications"
@@ -287,44 +281,43 @@ export default function TopBar({ onOpenMobileNav }) {
           )}
         </button>
 
-        {/* Theme Contrast Toggle */}
+        {/* Glass Theme Toggle (Dark / Frosted Light) */}
         <button
           type="button"
           onClick={toggleThemeMode}
-          title={highContrast ? 'Standard Cyberpunk Glow' : 'High-Contrast Cyberpunk Mode'}
+          title={lightTheme ? 'Switch to Dark Glass Theme' : 'Switch to Frosted Light Theme'}
           style={{
-            background: 'rgba(11, 22, 52, 0.85)',
-            border: '1px solid rgba(56, 189, 248, 0.28)',
+            background: 'var(--glass-bg)',
+            border: '1px solid var(--glass-border)',
             borderRadius: 10,
             width: 36,
             height: 36,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#7dd3fc',
+            color: 'var(--accent-cyan)',
             cursor: 'pointer',
           }}
-          aria-label="Toggle cyberpunk contrast"
+          aria-label="Toggle dark or light glass theme"
         >
-          {highContrast ? <Moon size={16} /> : <Sun size={16} />}
+          {lightTheme ? <Moon size={16} /> : <Sun size={16} />}
         </button>
 
         {showNotifications && (
           <div
-            className="nexus-card nexus-popup"
+            className="nexus-card nexus-popup nexus-popover"
             style={{
               position: 'absolute',
-              top: 48,
-              right: 54,
-              width: 330,
-              maxWidth: 'calc(100vw - 32px)',
-              padding: 14,
-              background: 'rgba(7, 14, 34, 0.98)',
-              zIndex: 50,
+              top: 52,
+              right: 44,
+              width: 348,
+              maxWidth: 'calc(100vw - 28px)',
+              padding: 18,
+              zIndex: 60,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 8 }}>
-              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#f8fafc' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 8, paddingBottom: 10, borderBottom: '1px solid var(--border-subtle)' }}>
+              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                 Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -332,7 +325,7 @@ export default function TopBar({ onOpenMobileNav }) {
                   <button
                     type="button"
                     onClick={handleMarkAllRead}
-                    style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: '0.73rem', cursor: 'pointer', fontWeight: 600 }}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--accent-cyan-text)', fontSize: '0.73rem', cursor: 'pointer', fontWeight: 600 }}
                   >
                     Mark all read
                   </button>
@@ -341,7 +334,7 @@ export default function TopBar({ onOpenMobileNav }) {
                   <button
                     type="button"
                     onClick={handleClearNotifications}
-                    style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '0.73rem', cursor: 'pointer' }}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '0.73rem', cursor: 'pointer' }}
                   >
                     Clear
                   </button>
@@ -349,9 +342,9 @@ export default function TopBar({ onOpenMobileNav }) {
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 320, overflowY: 'auto', fontSize: '0.79rem', color: '#cbd5e1' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 320, overflowY: 'auto', fontSize: '0.79rem', color: 'var(--text-secondary)' }}>
               {notificationsList.length === 0 ? (
-                <div style={{ padding: '16px 8px', textAlign: 'center', color: '#64748b' }}>
+                <div style={{ padding: '22px 14px', textAlign: 'center', color: 'var(--text-muted)', lineHeight: 1.55 }}>
                   No notifications yet. Live updates appear here as tickets change.
                 </div>
               ) : (
@@ -362,21 +355,21 @@ export default function TopBar({ onOpenMobileNav }) {
                     style={{
                       padding: '9px 11px',
                       borderRadius: 9,
-                      background: n.read ? 'rgba(11, 20, 44, 0.6)' : 'rgba(14, 165, 233, 0.14)',
-                      border: n.read ? '1px solid rgba(56, 189, 248, 0.12)' : '1px solid rgba(0, 210, 255, 0.38)',
+                      background: n.read ? 'var(--surface-subtle)' : 'rgba(14, 165, 233, 0.14)',
+                      border: n.read ? '1px solid var(--border-soft)' : '1px solid rgba(0, 210, 255, 0.38)',
                       cursor: 'pointer',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                      <span style={{ fontWeight: 700, color: n.read ? '#cbd5e1' : '#38bdf8', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontWeight: 700, color: n.read ? 'var(--text-secondary)' : 'var(--accent-cyan-text)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                         {!n.read && <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00d2ff', flexShrink: 0 }} />}
                         {n.title}
                       </span>
-                      <span style={{ fontSize: '0.68rem', color: '#64748b', flexShrink: 0 }}>
+                      <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', flexShrink: 0 }}>
                         {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
-                    <div style={{ color: '#94a3b8', marginTop: 3, lineHeight: 1.38 }}>{n.message}</div>
+                    <div style={{ color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.38 }}>{n.message}</div>
                   </div>
                 ))
               )}
@@ -395,11 +388,11 @@ export default function TopBar({ onOpenMobileNav }) {
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            background: 'rgba(11, 22, 52, 0.85)',
-            border: '1px solid rgba(56, 189, 248, 0.28)',
+            background: 'var(--glass-bg)',
+            border: '1px solid var(--border-subtle)',
             borderRadius: 999,
             padding: '4px 10px 4px 5px',
-            color: '#f1f5f9',
+            color: 'var(--text-primary)',
             cursor: 'pointer',
           }}
         >
@@ -414,29 +407,29 @@ export default function TopBar({ onOpenMobileNav }) {
               justifyContent: 'center',
               fontSize: '0.74rem',
               fontWeight: 700,
+              color: '#ffffff',
             }}
           >
             {initials}
           </div>
-          <ChevronDown size={14} color="#94a3b8" />
+          <ChevronDown size={14} color="var(--text-muted)" />
         </button>
 
         {showProfileMenu && (
           <div
-            className="nexus-card nexus-popup"
+            className="nexus-card nexus-popup nexus-popover"
             style={{
               position: 'absolute',
-              top: 48,
+              top: 52,
               right: 0,
-              width: 220,
-              padding: 8,
-              background: 'rgba(7, 14, 34, 0.98)',
-              zIndex: 50,
+              width: 228,
+              padding: 10,
+              zIndex: 60,
             }}
           >
-            <div style={{ padding: '8px 10px', borderBottom: '1px solid rgba(56, 189, 248, 0.14)' }}>
-              <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>{user?.name}</div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{user?.email}</div>
+            <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--border-subtle)' }}>
+              <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-primary)' }}>{user?.name}</div>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{user?.email}</div>
             </div>
             <button
               type="button"
@@ -452,7 +445,7 @@ export default function TopBar({ onOpenMobileNav }) {
                 padding: '9px 10px',
                 background: 'transparent',
                 border: 'none',
-                color: '#cbd5e1',
+                color: 'var(--text-secondary)',
                 fontSize: '0.84rem',
                 borderRadius: 8,
                 cursor: 'pointer',
@@ -472,7 +465,7 @@ export default function TopBar({ onOpenMobileNav }) {
                 padding: '9px 10px',
                 background: 'transparent',
                 border: 'none',
-                color: '#f87171',
+                color: 'var(--accent-red-text)',
                 fontSize: '0.84rem',
                 borderRadius: 8,
                 cursor: 'pointer',

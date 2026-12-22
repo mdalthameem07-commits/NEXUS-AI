@@ -176,7 +176,7 @@ export default function TicketDetailPage() {
 
   if (loading) {
     return (
-      <div className="nexus-card" style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }}>
+      <div className="nexus-card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>
         Loading ticket details...
       </div>
     );
@@ -185,7 +185,7 @@ export default function TicketDetailPage() {
   if (error || !ticket) {
     return (
       <div className="nexus-card" style={{ padding: 32, textAlign: 'center' }}>
-        <p style={{ color: '#f87171', marginBottom: 14 }}>{error || 'Ticket not found.'}</p>
+        <p style={{ color: 'var(--accent-red-text)', marginBottom: 14 }}>{error || 'Ticket not found.'}</p>
         <button
           type="button"
           className="btn-outline"
@@ -230,14 +230,14 @@ export default function TicketDetailPage() {
         <div className="nexus-card" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <h2 style={{ fontSize: '1.22rem', fontWeight: 700 }}>{ticket.title}</h2>
-            <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 4 }}>
-              Created by <span style={{ color: '#e2e8f0' }}>{ticket.createdBy?.name}</span> •{' '}
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 4 }}>
+              Created by <span style={{ color: 'var(--text-secondary)' }}>{ticket.createdBy?.name}</span> •{' '}
               {formatRelative(ticket.createdAt)}
             </p>
           </div>
 
           {/* Tabs */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid rgba(56, 189, 248, 0.16)', paddingBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid var(--border-soft)', paddingBottom: 10 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {[
                 { id: 'conversation', label: 'Conversation', icon: MessageSquare, count: messages.length },
@@ -277,7 +277,7 @@ export default function TicketDetailPage() {
                 alignItems: 'center',
                 gap: 6,
                 fontSize: '0.73rem',
-                color: '#34d399',
+                color: 'var(--accent-green-text)',
                 fontWeight: 600,
               }}
               title="Conversation auto-updates in real time"
@@ -313,15 +313,15 @@ export default function TicketDetailPage() {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                         <span style={{ fontWeight: 600, fontSize: '0.86rem', color: isStaff ? '#38bdf8' : '#f8fafc' }}>
                           {msg.senderName}{' '}
-                          <span style={{ fontSize: '0.73rem', color: '#94a3b8', fontWeight: 400 }}>
+                          <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 400 }}>
                             ({msg.senderRole})
                           </span>
                         </span>
-                        <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                           {formatRelative(msg.createdAt)}
                         </span>
                       </div>
-                      <p style={{ fontSize: '0.88rem', color: '#e2e8f0', lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>
+                      <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>
                         {msg.body}
                       </p>
                     </div>
@@ -344,30 +344,60 @@ export default function TicketDetailPage() {
             </>
           )}
 
-          {/* Activity Log Tab */}
+          {/* Activity Log Tab — Glowing Vertical Timeline */}
           {activeTab === 'activity' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 12, paddingLeft: 24 }}>
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: 7,
+                  top: 8,
+                  bottom: 8,
+                  width: 2,
+                  borderRadius: 999,
+                  background: 'linear-gradient(180deg, #00d2ff 0%, rgba(139, 92, 246, 0.55) 100%)',
+                  boxShadow: '0 0 10px rgba(0, 210, 255, 0.55)',
+                }}
+              />
               {activity.map((item) => (
                 <div
                   key={item._id}
                   style={{
+                    position: 'relative',
                     padding: '11px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(6, 12, 30, 0.8)',
-                    border: '1px solid rgba(56, 189, 248, 0.16)',
+                    borderRadius: 12,
+                    background: 'var(--glass-bg)',
+                    border: '1px solid var(--glass-border)',
+                    boxShadow: 'inset 0 1px 0 var(--glass-highlight)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 12,
                   }}
                 >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      left: -21,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: 10,
+                      height: 10,
+                      borderRadius: '50%',
+                      background: '#00d2ff',
+                      border: '2px solid #0b0f19',
+                      boxShadow: '0 0 10px rgba(0, 210, 255, 0.9)',
+                    }}
+                  />
                   <div>
-                    <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#f1f5f9' }}>{item.action}</div>
-                    <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: 2 }}>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-primary)' }}>{item.action}</div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
                       By {item.actorName} ({item.actorRole})
                     </div>
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                     {new Date(item.createdAt).toLocaleString()}
                   </div>
                 </div>
@@ -379,7 +409,7 @@ export default function TicketDetailPage() {
           {activeTab === 'attachments' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {(ticket.attachments || []).length === 0 ? (
-                <p style={{ color: '#64748b', fontSize: '0.86rem' }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
                   No attachments on this ticket. (Attachments can only be uploaded during ticket creation.)
                 </p>
               ) : (
@@ -392,7 +422,7 @@ export default function TicketDetailPage() {
                       style={{
                         padding: '12px 14px',
                         borderRadius: 10,
-                        background: 'rgba(6, 12, 30, 0.82)',
+                        background: 'var(--surface-subtle)',
                         border: '1px solid rgba(56, 189, 248, 0.2)',
                         display: 'flex',
                         alignItems: 'center',
@@ -406,7 +436,7 @@ export default function TicketDetailPage() {
                           <div style={{ fontSize: '0.86rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {att.originalName}
                           </div>
-                          <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                             {att.mimeType} • {(att.size / 1024).toFixed(1)} KB
                           </div>
                         </div>
@@ -430,13 +460,13 @@ export default function TicketDetailPage() {
 
         {/* Right: Ticket Info Sidebar */}
         <div className="nexus-card" style={{ padding: 20, height: 'fit-content', display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <h3 style={{ fontSize: '1.02rem', fontWeight: 700, borderBottom: '1px solid rgba(56,189,248,0.14)', paddingBottom: 10 }}>
+          <h3 style={{ fontSize: '1.02rem', fontWeight: 700, borderBottom: '1px solid var(--border-soft)', paddingBottom: 10 }}>
             Ticket Info
           </h3>
 
           {/* Status */}
           <div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: 6 }}>Status</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 6 }}>Status</div>
             {canChangeStatus ? (
               <select
                 className="nexus-select"
@@ -457,7 +487,7 @@ export default function TicketDetailPage() {
 
           {/* Priority (Editable ONLY by Admin) */}
           <div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: 6 }}>Priority</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 6 }}>Priority</div>
             {isAdmin ? (
               <select
                 className="nexus-select"
@@ -478,7 +508,7 @@ export default function TicketDetailPage() {
 
           {/* Category (Editable ONLY by Admin) */}
           <div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: 6 }}>Category</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 6 }}>Category</div>
             {isAdmin ? (
               <select
                 className="nexus-select"
@@ -499,14 +529,14 @@ export default function TicketDetailPage() {
 
           {/* Department */}
           <div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: 4 }}>Department</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 4 }}>Department</div>
             <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{ticket.departmentName}</div>
           </div>
 
           {/* Assignee: Visible ONLY to Admins */}
           {isAdmin && (
             <div>
-              <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: 6 }}>Assignee</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 6 }}>Assignee</div>
               <select
                 className="nexus-select"
                 disabled={updating}
@@ -525,8 +555,8 @@ export default function TicketDetailPage() {
 
           {/* Due Date */}
           <div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: 4 }}>Due Date</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem', color: '#cbd5e1' }}>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 4 }}>Due Date</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
               <Calendar size={14} color="#38bdf8" />
               {ticket.dueDate ? new Date(ticket.dueDate).toLocaleString() : 'Not set'}
             </div>

@@ -33,6 +33,7 @@ import {
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { CircularGauge } from '../components/Common/Charts';
+import GlassBackdrop from '../components/Common/GlassBackdrop';
 import {
   HeroHorizonGlobe,
   CyberRobotWithTablet,
@@ -221,6 +222,7 @@ export default function LandingPage() {
 
   return (
     <div className="landing-page" id="home">
+      <GlassBackdrop />
       {/* ================================================================== */}
       {/* TOP NAVIGATION                                                     */}
       {/* ================================================================== */}
@@ -271,7 +273,7 @@ export default function LandingPage() {
 
             <Link
               to={user ? '/dashboard' : '/login'}
-              style={{ fontSize: '0.88rem', fontWeight: 600, color: '#cbd5e1' }}
+              style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-secondary)' }}
             >
               {user ? 'Dashboard' : 'Sign In'}
             </Link>
@@ -300,7 +302,7 @@ export default function LandingPage() {
               display: 'flex',
               flexDirection: 'column',
               gap: 10,
-              borderTop: '1px solid rgba(56, 189, 248, 0.14)',
+              borderTop: '1px solid var(--border-soft)',
               paddingTop: 12,
             }}
           >
@@ -309,7 +311,7 @@ export default function LandingPage() {
             <a href="#solutions" onClick={() => setMobileMenuOpen(false)}>Solutions</a>
             <a href="#about" onClick={() => setMobileMenuOpen(false)}>About</a>
             <a href="#contact" onClick={() => setMobileMenuOpen(false)}>Contact</a>
-            <Link to="/login" onClick={() => setMobileMenuOpen(false)} style={{ color: '#38bdf8', fontWeight: 600 }}>
+            <Link to="/login" onClick={() => setMobileMenuOpen(false)} style={{ color: 'var(--accent-cyan-text)', fontWeight: 600 }}>
               Sign In
             </Link>
           </div>
@@ -337,7 +339,7 @@ export default function LandingPage() {
               <span className="landing-hero-highlight">Powered by NEXUS AI.</span>
             </h1>
 
-            <p style={{ color: '#94a3b8', marginTop: 18, maxWidth: 500, lineHeight: 1.65, fontSize: '0.98rem' }}>
+            <p style={{ color: 'var(--text-muted)', marginTop: 18, maxWidth: 500, lineHeight: 1.65, fontSize: '0.98rem' }}>
               Intelligent ticket management, AI-powered automation, real-time analytics and smarter IT operations in one unified platform.
             </p>
 
@@ -358,7 +360,7 @@ export default function LandingPage() {
                 style={{
                   fontSize: '0.88rem',
                   fontWeight: 600,
-                  color: '#7dd3fc',
+                  color: 'var(--accent-cyan-text)',
                   padding: '6px 4px',
                 }}
               >
@@ -396,8 +398,8 @@ export default function LandingPage() {
                   </div>
                 ))}
               </div>
-              <div style={{ fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.35 }}>
-                <strong style={{ color: '#e2e8f0' }}>Trusted by 10,000+ IT Teams</strong>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.35 }}>
+                <strong style={{ color: 'var(--text-secondary)' }}>Trusted by 10,000+ IT Teams</strong>
                 <div>Worldwide • {metrics.avgResponseMinutes || '< 2'} min Avg Response</div>
               </div>
             </div>
@@ -417,7 +419,7 @@ export default function LandingPage() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   paddingBottom: 10,
-                  borderBottom: '1px solid rgba(56, 189, 248, 0.16)',
+                  borderBottom: '1px solid var(--border-soft)',
                   marginBottom: 12,
                 }}
               >
@@ -441,7 +443,7 @@ export default function LandingPage() {
                     NEXUS <span style={{ color: '#00d2ff' }}>AI</span>
                   </span>
                 </div>
-                <span style={{ fontSize: '0.72rem', color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ fontSize: '0.72rem', color: 'var(--accent-green-text)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e' }} />
                   Online
                 </span>
@@ -455,8 +457,8 @@ export default function LandingPage() {
                     flexDirection: 'column',
                     gap: 5,
                     fontSize: '0.7rem',
-                    color: '#94a3b8',
-                    borderRight: '1px solid rgba(56, 189, 248, 0.12)',
+                    color: 'var(--text-muted)',
+                    borderRight: '1px solid var(--border-soft)',
                     paddingRight: 8,
                   }}
                 >
@@ -493,15 +495,15 @@ export default function LandingPage() {
                       style={{
                         padding: '8px 9px',
                         borderRadius: 9,
-                        background: 'rgba(6, 12, 30, 0.85)',
+                        background: 'var(--surface-subtle)',
                         border: '1px solid rgba(56, 189, 248, 0.2)',
                       }}
                     >
-                      <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>Total Tickets</div>
+                      <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Total Tickets</div>
                       <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: 2 }}>
                         {metrics.loaded ? metrics.totalTickets.toLocaleString() : '—'}
                       </div>
-                      <div style={{ fontSize: '0.64rem', color: '#34d399', fontWeight: 600 }}>
+                      <div style={{ fontSize: '0.64rem', color: 'var(--accent-green-text)', fontWeight: 600 }}>
                         {metrics.trends.totalPct >= 0 ? `+${metrics.trends.totalPct}%` : `${metrics.trends.totalPct}%`}
                       </div>
                     </div>
@@ -510,15 +512,15 @@ export default function LandingPage() {
                       style={{
                         padding: '8px 9px',
                         borderRadius: 9,
-                        background: 'rgba(6, 12, 30, 0.85)',
+                        background: 'var(--surface-subtle)',
                         border: '1px solid rgba(56, 189, 248, 0.2)',
                       }}
                     >
-                      <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>Resolved</div>
+                      <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Resolved</div>
                       <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: 2 }}>
                         {metrics.loaded ? metrics.resolvedTickets.toLocaleString() : '—'}
                       </div>
-                      <div style={{ fontSize: '0.64rem', color: '#34d399', fontWeight: 600 }}>
+                      <div style={{ fontSize: '0.64rem', color: 'var(--accent-green-text)', fontWeight: 600 }}>
                         {metrics.trends.resolvedPct >= 0 ? `+${metrics.trends.resolvedPct}%` : `${metrics.trends.resolvedPct}%`}
                       </div>
                     </div>
@@ -527,15 +529,15 @@ export default function LandingPage() {
                       style={{
                         padding: '8px 9px',
                         borderRadius: 9,
-                        background: 'rgba(6, 12, 30, 0.85)',
+                        background: 'var(--surface-subtle)',
                         border: '1px solid rgba(56, 189, 248, 0.2)',
                       }}
                     >
-                      <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>SLA Compliance</div>
+                      <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>SLA Compliance</div>
                       <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: 2 }}>
                         {metrics.loaded ? `${metrics.slaCompliancePct}%` : '—'}
                       </div>
-                      <div style={{ fontSize: '0.64rem', color: '#38bdf8', fontWeight: 600 }}>
+                      <div style={{ fontSize: '0.64rem', color: 'var(--accent-cyan-text)', fontWeight: 600 }}>
                         Live SLA
                       </div>
                     </div>
@@ -546,13 +548,13 @@ export default function LandingPage() {
                     style={{
                       padding: '8px 10px',
                       borderRadius: 10,
-                      background: 'rgba(6, 12, 30, 0.85)',
-                      border: '1px solid rgba(56, 189, 248, 0.16)',
+                      background: 'var(--surface-subtle)',
+                      border: '1px solid var(--border-soft)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#cbd5e1', marginBottom: 4 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: 'var(--text-secondary)', marginBottom: 4 }}>
                       <span style={{ fontWeight: 600 }}>Ticket Trends</span>
-                      <span style={{ color: '#64748b' }}>Weekly Live</span>
+                      <span style={{ color: 'var(--text-muted)' }}>Weekly Live</span>
                     </div>
                     <svg viewBox="0 0 300 78" style={{ width: '100%', height: 'auto', display: 'block' }}>
                       <defs>
@@ -607,8 +609,8 @@ export default function LandingPage() {
                   <Icon size={21} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '1.22rem', fontWeight: 800, color: '#ffffff' }}>{stat.value}</div>
-                  <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>{stat.label}</div>
+                  <div style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)' }}>{stat.value}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{stat.label}</div>
                 </div>
               </div>
             );
@@ -626,7 +628,7 @@ export default function LandingPage() {
             <h2 style={{ fontSize: 'clamp(1.7rem, 3vw, 2.3rem)', fontWeight: 800, marginTop: 14, lineHeight: 1.15 }}>
               Everything you need for modern ITSM
             </h2>
-            <p style={{ color: '#94a3b8', marginTop: 12, lineHeight: 1.6, fontSize: '0.94rem' }}>
+            <p style={{ color: 'var(--text-muted)', marginTop: 12, lineHeight: 1.6, fontSize: '0.94rem' }}>
               Streamline IT operations with intelligent tools designed for efficiency, productivity and growth.
             </p>
             <Link to={user ? '/dashboard' : '/signup'} className="btn-neon" style={{ marginTop: 22 }}>
@@ -655,10 +657,10 @@ export default function LandingPage() {
                   >
                     <Icon size={20} />
                   </div>
-                  <h3 style={{ fontSize: '0.98rem', fontWeight: 700, lineHeight: 1.35, color: '#ffffff' }}>
+                  <h3 style={{ fontSize: '0.98rem', fontWeight: 700, lineHeight: 1.35, color: 'var(--text-primary)' }}>
                     {feat.title}
                   </h3>
-                  <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 8, lineHeight: 1.5 }}>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 8, lineHeight: 1.5 }}>
                     {feat.description}
                   </p>
                 </div>
@@ -700,7 +702,7 @@ export default function LandingPage() {
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '1.05rem', marginTop: 6 }}>
                 <Rocket size={17} color="#00d2ff" /> Sign Up
               </div>
-              <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 8 }}>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 8 }}>
                 Create your account in seconds.
               </p>
             </Link>
@@ -712,7 +714,7 @@ export default function LandingPage() {
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '1.05rem', marginTop: 6 }}>
                 <Settings size={17} color="#38bdf8" /> Configure
               </div>
-              <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 8 }}>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 8 }}>
                 Set up your IT workflows and preferences.
               </p>
             </div>
@@ -724,7 +726,7 @@ export default function LandingPage() {
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '1.05rem', marginTop: 6 }}>
                 <CheckCircle2 size={17} color="#34d399" /> Start Using
               </div>
-              <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 8 }}>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 8 }}>
                 Experience the power of NEXUS AI.
               </p>
             </Link>
@@ -742,7 +744,7 @@ export default function LandingPage() {
             <h2 style={{ fontSize: 'clamp(1.7rem, 3vw, 2.25rem)', fontWeight: 800, marginTop: 14, lineHeight: 1.15 }}>
               Gain Deep Insights into Your IT Operations
             </h2>
-            <p style={{ color: '#94a3b8', marginTop: 12, lineHeight: 1.6, fontSize: '0.94rem' }}>
+            <p style={{ color: 'var(--text-muted)', marginTop: 12, lineHeight: 1.6, fontSize: '0.94rem' }}>
               Monitor performance, track SLAs and make data-driven decisions.
             </p>
             <Link to={user ? '/analytics' : '/login'} className="btn-neon" style={{ marginTop: 22 }}>
@@ -756,10 +758,10 @@ export default function LandingPage() {
               <span
                 style={{
                   fontSize: '0.74rem',
-                  color: '#cbd5e1',
+                  color: 'var(--text-secondary)',
                   padding: '4px 10px',
                   borderRadius: 8,
-                  background: 'rgba(15, 23, 42, 0.9)',
+                  background: 'var(--surface-subtle)',
                   border: '1px solid rgba(56, 189, 248, 0.22)',
                 }}
               >
@@ -771,7 +773,7 @@ export default function LandingPage() {
               <div className="landing-overview-kpi">
                 <CircularGauge value={metrics.slaCompliancePct} max={100} color="#22c55e" size={44} />
                 <div>
-                  <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>SLA Compliance</div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>SLA Compliance</div>
                   <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>
                     {metrics.loaded ? `${metrics.slaCompliancePct}%` : '—'}
                   </div>
@@ -789,14 +791,14 @@ export default function LandingPage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#38bdf8',
+                    color: 'var(--accent-cyan-text)',
                     flexShrink: 0,
                   }}
                 >
                   <Clock size={18} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Avg Resolution</div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Avg Resolution</div>
                   <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>
                     {metrics.loaded ? `${metrics.avgResolutionHours}h` : '—'}
                   </div>
@@ -814,14 +816,14 @@ export default function LandingPage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#c084fc',
+                    color: 'var(--accent-purple-text)',
                     flexShrink: 0,
                   }}
                 >
                   <Ticket size={18} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Total Tickets</div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Total Tickets</div>
                   <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>
                     {metrics.loaded ? formatCompactCount(metrics.totalTickets) : '—'}
                   </div>
@@ -845,7 +847,7 @@ export default function LandingPage() {
                   <Star size={18} color="#fbbf24" fill="#fbbf24" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Customer Satisfaction</div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Customer Satisfaction</div>
                   <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>
                     {metrics.loaded ? `${metrics.customerSatisfaction}/5` : '—'}
                   </div>
@@ -859,8 +861,8 @@ export default function LandingPage() {
                 marginTop: 14,
                 padding: '10px 12px 6px',
                 borderRadius: 12,
-                background: 'rgba(6, 12, 30, 0.78)',
-                border: '1px solid rgba(56, 189, 248, 0.16)',
+                background: 'var(--surface-subtle)',
+                border: '1px solid var(--border-soft)',
               }}
             >
               <svg viewBox="0 0 640 108" style={{ width: '100%', height: 'auto', display: 'block' }}>
@@ -897,7 +899,7 @@ export default function LandingPage() {
             <h2 style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.15rem)', fontWeight: 800, marginTop: 14, lineHeight: 1.18 }}>
               Trusted by Leading Organizations
             </h2>
-            <p style={{ color: '#94a3b8', marginTop: 10, fontSize: '0.9rem' }}>
+            <p style={{ color: 'var(--text-muted)', marginTop: 10, fontSize: '0.9rem' }}>
               Join thousands of teams who rely on NEXUS AI.
             </p>
           </div>
@@ -907,7 +909,7 @@ export default function LandingPage() {
               <div key={item.name} className="landing-quote-card">
                 <div>
                   <Quote size={20} color="#00d2ff" style={{ opacity: 0.75, marginBottom: 10 }} />
-                  <p style={{ fontSize: '0.88rem', color: '#e2e8f0', lineHeight: 1.55 }}>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                     &ldquo;{item.quote}&rdquo;
                   </p>
                 </div>
@@ -915,8 +917,8 @@ export default function LandingPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
                   <StylizedAvatar initials={item.initials} bgGradient={item.gradient} />
                   <div>
-                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#ffffff' }}>{item.name}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{item.title}</div>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>{item.name}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{item.title}</div>
                   </div>
                 </div>
               </div>
@@ -952,7 +954,7 @@ export default function LandingPage() {
               <div style={{ fontWeight: 800, fontSize: '1.15rem' }}>
                 NEXUS <span style={{ color: '#00d2ff' }}>AI</span>
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Smarter IT. Happier Teams.</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Smarter IT. Happier Teams.</div>
             </div>
           </div>
 
@@ -960,7 +962,7 @@ export default function LandingPage() {
             <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
               Ready to revolutionize your IT support?
             </h2>
-            <p style={{ fontSize: '0.86rem', color: '#cbd5e1', marginTop: 4 }}>
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: 4 }}>
               Join NEXUS AI today and experience the next generation of ITSM.
             </p>
           </div>
@@ -976,7 +978,7 @@ export default function LandingPage() {
           background: '#030712',
           padding: '18px 0',
           fontSize: '0.8rem',
-          color: '#64748b',
+          color: 'var(--text-muted)',
         }}
       >
         <div
@@ -995,31 +997,31 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => setInfoModal('privacy')}
-              style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '0.8rem' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.8rem' }}
             >
               Privacy Policy
             </button>
             <button
               type="button"
               onClick={() => setInfoModal('terms')}
-              style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '0.8rem' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.8rem' }}
             >
               Terms of Service
             </button>
             <button
               type="button"
               onClick={() => setInfoModal('help')}
-              style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '0.8rem' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.8rem' }}
             >
               Help
             </button>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <a href="#contact" aria-label="LinkedIn" style={{ color: '#94a3b8' }}><Linkedin size={16} /></a>
-            <a href="#contact" aria-label="GitHub" style={{ color: '#94a3b8' }}><Github size={16} /></a>
-            <a href="#contact" aria-label="Twitter" style={{ color: '#94a3b8' }}><Twitter size={16} /></a>
-            <a href="#contact" aria-label="YouTube" style={{ color: '#94a3b8' }}><Youtube size={16} /></a>
+            <a href="#contact" aria-label="LinkedIn" style={{ color: 'var(--text-muted)' }}><Linkedin size={16} /></a>
+            <a href="#contact" aria-label="GitHub" style={{ color: 'var(--text-muted)' }}><Github size={16} /></a>
+            <a href="#contact" aria-label="Twitter" style={{ color: 'var(--text-muted)' }}><Twitter size={16} /></a>
+            <a href="#contact" aria-label="YouTube" style={{ color: 'var(--text-muted)' }}><Youtube size={16} /></a>
           </div>
         </div>
       </footer>
@@ -1040,7 +1042,7 @@ export default function LandingPage() {
             zIndex: 90,
           }}
         >
-          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 480, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 480, padding: 24, background: 'var(--surface-subtle)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
                 {infoModal === 'demo'
@@ -1054,12 +1056,12 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => setInfoModal(null)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
                 <X size={18} />
               </button>
             </div>
-            <p style={{ fontSize: '0.88rem', color: '#cbd5e1', lineHeight: 1.6 }}>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               {infoModal === 'demo'
                 ? 'NEXUS AI provides role-tailored ITSM workflows for Employees, Technicians, and Admins—complete with live MongoDB analytics, real TCP/DNS diagnostics, and Power BI dataset synchronization. Sign in or create an Employee account to explore the live platform.'
                 : infoModal === 'privacy'

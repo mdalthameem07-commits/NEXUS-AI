@@ -33,6 +33,8 @@ import {
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { DualLineTrendChart, CircularGauge } from '../components/Common/Charts';
+import { useInView } from '../hooks/useInView';
+import { useCountUp } from '../hooks/useCountUp';
 import { useToast } from '../components/Common/Toast';
 
 const CATEGORY_COLORS = {
@@ -65,6 +67,8 @@ function MiniBarSparkline({ color = '#00d2ff', bars = [35, 48, 42, 62, 55, 76, 8
         return (
           <rect
             key={idx}
+            className="chart-bar-grow"
+            style={{ '--i': idx }}
             x={idx * 10 + 4}
             y={32 - barH}
             width="6"
@@ -80,21 +84,28 @@ function MiniBarSparkline({ color = '#00d2ff', bars = [35, 48, 42, 62, 55, 76, 8
 }
 
 /**
- * Reusable multi-segment glowing donut ring for Ticket Status & Priority Distribution.
+ * Reusable animated multi-segment glowing donut ring for Ticket Status & Priority Distribution.
  */
 function MultiSegmentDonut({ segments = [], centerValue = 0, centerLabel = 'Total', size = 122 }) {
+  const [svgRef, inView] = useInView({ threshold: 0.15 });
+  const animatedCenter = useCountUp(centerValue, 850, inView);
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const active = prefersReduced || inView;
+
   const r = 43;
   const c = 2 * Math.PI * r;
   const total = segments.reduce((sum, s) => sum + (Number(s.value) || 0), 0) || 1;
   let offsetAcc = 0;
 
   return (
-    <svg viewBox="0 0 120 120" style={{ width: size, height: size, flexShrink: 0 }}>
+    <svg ref={svgRef} viewBox="0 0 120 120" style={{ width: size, height: size, flexShrink: 0 }}>
       <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(148, 163, 184, 0.14)" strokeWidth="13" />
       {segments.map((seg, idx) => {
         const val = Number(seg.value) || 0;
         const dash = (val / total) * c;
-        const dashOffset = -offsetAcc;
+        const targetOffset = -offsetAcc;
         offsetAcc += dash;
         if (dash <= 0) return null;
         return (
@@ -106,17 +117,22 @@ function MultiSegmentDonut({ segments = [], centerValue = 0, centerLabel = 'Tota
             fill="none"
             stroke={seg.color}
             strokeWidth="13"
-            strokeDasharray={`${dash} ${c - dash}`}
-            strokeDashoffset={dashOffset}
+            strokeDasharray={`${dash} ${c}`}
+            strokeDashoffset={active ? targetOffset : c}
             transform="rotate(-90 60 60)"
-            style={{ filter: `drop-shadow(0 0 6px ${seg.color}80)` }}
+            style={{
+              filter: `drop-shadow(0 0 6px ${seg.color}88)`,
+              transition: prefersReduced
+                ? 'none'
+                : `stroke-dashoffset 820ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 90}ms`,
+            }}
           />
         );
       })}
-      <text x="60" y="57" textAnchor="middle" fill="#f8fafc" fontSize="17" fontWeight="800">
-        {Number(centerValue || 0).toLocaleString()}
+      <text x="60" y="57" textAnchor="middle" fill="var(--text-primary)" fontSize="17" fontWeight="800">
+        {Number(animatedCenter || 0).toLocaleString()}
       </text>
-      <text x="60" y="73" textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="600">
+      <text x="60" y="73" textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontWeight="600">
         {centerLabel}
       </text>
     </svg>
@@ -542,9 +558,9 @@ export default function AnalyticsPage() {
           </div>
           <div>
             <h1 style={{ fontSize: '1.65rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
-              Analytics &amp; <span style={{ color: '#00d2ff' }}>Reports</span>
+              Analytics &amp; <span style={{ color: 'var(--accent-cyan-text)' }}>Reports</span>
             </h1>
-            <p style={{ color: '#94a3b8', fontSize: '0.84rem', marginTop: 2 }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', marginTop: 2 }}>
               AI-Powered Insights for Smarter IT Operations
             </p>
           </div>
@@ -618,7 +634,7 @@ export default function AnalyticsPage() {
                   top: 'calc(100% + 6px)',
                   width: 225,
                   padding: 8,
-                  background: 'rgba(8, 16, 40, 0.98)',
+                  background: 'var(--surface-subtle)',
                   zIndex: 50,
                   display: 'flex',
                   flexDirection: 'column',
@@ -659,17 +675,17 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Row 1: 6 KPI Metric Cards */}
-      <div className="analytics-kpi-grid">
-        {kpiCards.map((card) => {
+      <div className="analytics-kpi-grid stagger-in">
+        {kpiCards.map((card, idx) => {
           const Icon = card.icon;
           return (
             <div
               key={card.label}
               className="nexus-card"
               style={{
+                '--i': idx,
                 padding: '14px 14px 12px',
                 borderColor: `${card.color}44`,
-                background: 'linear-gradient(155deg, rgba(11, 22, 52, 0.92), rgba(7, 13, 33, 0.94))',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -692,14 +708,14 @@ export default function AnalyticsPage() {
                 >
                   <Icon size={16} color={card.color} />
                 </div>
-                <span style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                   {card.label}
                 </span>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6 }}>
                 <div>
-                  <div style={{ fontSize: '1.55rem', fontWeight: 800, color: '#f8fafc', lineHeight: 1.1 }}>
+                  <div style={{ fontSize: '1.55rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1 }}>
                     {card.value}
                   </div>
                   <div style={{ fontSize: '0.7rem', color: card.deltaColor, marginTop: 4, fontWeight: 600 }}>
@@ -721,7 +737,7 @@ export default function AnalyticsPage() {
             <h2 style={{ fontSize: '1rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
               <TrendingUp size={16} color="#00d2ff" /> Ticket Analytics
             </h2>
-            <div style={{ display: 'flex', gap: 14, fontSize: '0.76rem', color: '#cbd5e1' }}>
+            <div style={{ display: 'flex', gap: 14, fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#00d2ff' }} />
                 Incoming
@@ -735,15 +751,19 @@ export default function AnalyticsPage() {
 
           <div className="analytics-ticket-split">
             <div style={{ minWidth: 0 }}>
-              <DualLineTrendChart data={report?.performanceOverview || []} height={200} />
+              <DualLineTrendChart
+                data={report?.performanceOverview || []}
+                height={200}
+                replayKey={`${range}-${departmentId}`}
+              />
             </div>
 
             <div
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
-                background: 'rgba(6, 13, 34, 0.72)',
-                border: '1px solid rgba(56, 189, 248, 0.16)',
+                background: 'var(--surface-subtle)',
+                border: '1px solid var(--border-soft)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -751,7 +771,7 @@ export default function AnalyticsPage() {
                 gap: 10,
               }}
             >
-              <div style={{ fontSize: '0.84rem', fontWeight: 700, alignSelf: 'flex-start', color: '#e2e8f0' }}>
+              <div style={{ fontSize: '0.84rem', fontWeight: 700, alignSelf: 'flex-start', color: 'var(--text-secondary)' }}>
                 Ticket Status
               </div>
 
@@ -773,11 +793,11 @@ export default function AnalyticsPage() {
                     { label: 'Resolved', pct: statusBreakdown.resolvedPct, color: '#8b5cf6' },
                   ].map((s) => (
                     <div key={s.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)' }}>
                         <span style={{ width: 7, height: 7, borderRadius: '50%', background: s.color }} />
                         {s.label}
                       </span>
-                      <strong style={{ color: '#f8fafc' }}>{s.pct}%</strong>
+                      <strong style={{ color: 'var(--text-primary)' }}>{s.pct}%</strong>
                     </div>
                   ))}
                 </div>
@@ -809,11 +829,11 @@ export default function AnalyticsPage() {
                 const c = PRIORITY_COLORS[p.priority] || '#38bdf8';
                 return (
                   <div key={p.priority} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: '#cbd5e1' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: 'var(--text-secondary)' }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: c, boxShadow: `0 0 8px ${c}` }} />
                       {p.priority}
                     </span>
-                    <strong style={{ color: '#f8fafc' }}>{p.percentage}%</strong>
+                    <strong style={{ color: 'var(--text-primary)' }}>{p.percentage}%</strong>
                   </div>
                 );
               })}
@@ -823,11 +843,10 @@ export default function AnalyticsPage() {
 
         {/* AI Insights Card */}
         <div
-          className="nexus-card"
+          className="nexus-card nexus-gradient-border"
           style={{
             padding: 18,
-            background: 'linear-gradient(155deg, rgba(18, 28, 68, 0.92), rgba(28, 17, 61, 0.88))',
-            border: '1px solid rgba(139, 92, 246, 0.42)',
+            background: 'linear-gradient(155deg, rgba(18, 28, 68, 0.45), rgba(28, 17, 61, 0.42))',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -842,7 +861,7 @@ export default function AnalyticsPage() {
               className="badge"
               style={{
                 background: 'rgba(56, 189, 248, 0.16)',
-                color: '#38bdf8',
+                color: 'var(--accent-cyan-text)',
                 border: '1px solid rgba(56, 189, 248, 0.35)',
                 fontSize: '0.68rem',
               }}
@@ -851,7 +870,7 @@ export default function AnalyticsPage() {
             </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: '0.8rem', color: '#e2e8f0', lineHeight: 1.45 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
             <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start' }}>
               <TrendingUp size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 2 }} />
               <span>
@@ -865,7 +884,7 @@ export default function AnalyticsPage() {
               <span>
                 SLA compliance is{' '}
                 <strong>{aiInsightsSummary.slaCompliancePct >= 90 ? 'excellent' : 'tracking'}</strong> at{' '}
-                <strong style={{ color: '#34d399' }}>{aiInsightsSummary.slaCompliancePct}%</strong>.
+                <strong style={{ color: 'var(--accent-green-text)' }}>{aiInsightsSummary.slaCompliancePct}%</strong>.
               </span>
             </div>
 
@@ -899,30 +918,30 @@ export default function AnalyticsPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
               <CircularGauge value={kpis.resolutionRate} max={100} size={102} stroke={10} color="#00d2ff" />
-              <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>SLA Compliance</span>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>SLA Compliance</span>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, flex: 1 }}>
               <div>
-                <div style={{ fontSize: '0.71rem', color: '#94a3b8' }}>Breached</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fda4af', marginTop: 2 }}>
+                <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>Breached</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent-red-text)', marginTop: 2 }}>
                   {kpis.breachedTickets}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#34d399' }}>Out of SLA</div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--accent-green-text)' }}>Out of SLA</div>
               </div>
               <div>
-                <div style={{ fontSize: '0.71rem', color: '#94a3b8' }}>Response Time</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f8fafc', marginTop: 2 }}>
+                <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>Response Time</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
                   {kpis.avgResponseMinutes} min
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#38bdf8' }}>First reply</div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--accent-cyan-text)' }}>First reply</div>
               </div>
               <div>
-                <div style={{ fontSize: '0.71rem', color: '#94a3b8' }}>Resolution</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f8fafc', marginTop: 2 }}>
+                <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>Resolution</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
                   {kpis.avgResolutionHours} hrs
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#34d399' }}>Mean solve</div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--accent-green-text)' }}>Mean solve</div>
               </div>
             </div>
           </div>
@@ -938,10 +957,10 @@ export default function AnalyticsPage() {
             <CyberBrainGraphic />
 
             <div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f8fafc', lineHeight: 1.05 }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.05 }}>
                 {kpis.aiResolutionRate}%
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: 3 }}>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 3 }}>
                 AI Resolution Rate
               </div>
               <span
@@ -949,7 +968,7 @@ export default function AnalyticsPage() {
                 style={{
                   marginTop: 6,
                   background: 'rgba(16, 185, 129, 0.16)',
-                  color: '#34d399',
+                  color: 'var(--accent-green-text)',
                   border: '1px solid rgba(52, 211, 153, 0.35)',
                   fontSize: '0.69rem',
                 }}
@@ -959,10 +978,10 @@ export default function AnalyticsPage() {
             </div>
 
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#00d2ff' }}>
+              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--accent-cyan-text)' }}>
                 {kpis.aiHandledTickets}
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginBottom: 6 }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 6 }}>
                 AI Handled Tickets
               </div>
               <MiniBarSparkline color="#3b82f6" bars={[38, 44, 62, 70, 58, 86, 94]} />
@@ -978,9 +997,9 @@ export default function AnalyticsPage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>Top Performers</div>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: 600 }}>Top Performers</div>
               {agentPerformance.length === 0 ? (
-                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>No assigned technician metrics in range.</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>No assigned technician metrics in range.</div>
               ) : (
                 agentPerformance.slice(0, 3).map((ag) => (
                   <div key={ag.userId || ag.name} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -991,7 +1010,7 @@ export default function AnalyticsPage() {
                         borderRadius: '50%',
                         background: 'rgba(14, 165, 233, 0.22)',
                         border: '1px solid rgba(56, 189, 248, 0.45)',
-                        color: '#38bdf8',
+                        color: 'var(--accent-cyan-text)',
                         fontSize: '0.65rem',
                         fontWeight: 700,
                         display: 'flex',
@@ -1004,12 +1023,12 @@ export default function AnalyticsPage() {
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', marginBottom: 3 }}>
-                        <span style={{ color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span style={{ color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {ag.name}
                         </span>
-                        <strong style={{ color: '#38bdf8' }}>{ag.resolutionRate}%</strong>
+                        <strong style={{ color: 'var(--accent-cyan-text)' }}>{ag.resolutionRate}%</strong>
                       </div>
-                      <div style={{ height: 5, borderRadius: 999, background: 'rgba(15, 23, 42, 0.9)', overflow: 'hidden' }}>
+                      <div style={{ height: 5, borderRadius: 999, background: 'var(--surface-subtle)', overflow: 'hidden' }}>
                         <div
                           style={{
                             width: `${Math.max(6, ag.resolutionRate)}%`,
@@ -1027,7 +1046,7 @@ export default function AnalyticsPage() {
 
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
               <CircularGauge value={report?.workloadBalancedPct ?? 100} max={100} size={86} stroke={9} color="#10b981" />
-              <span style={{ fontSize: '0.68rem', color: '#94a3b8', textAlign: 'center' }}>
+              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textAlign: 'center' }}>
                 Workload Balanced
               </span>
             </div>
@@ -1045,16 +1064,16 @@ export default function AnalyticsPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 0.85fr', gap: 14, alignItems: 'center' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-              <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>Top Categories</div>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: 600 }}>Top Categories</div>
               {topCategories.map((cat) => {
                 const color = CATEGORY_COLORS[cat.category] || '#00d2ff';
                 return (
                   <div key={cat.category}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: 3 }}>
-                      <span style={{ color: '#e2e8f0' }}>{cat.category}</span>
-                      <span style={{ color: '#94a3b8' }}>{cat.percentage}%</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>{cat.category}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{cat.percentage}%</span>
                     </div>
-                    <div style={{ height: 6, borderRadius: 999, background: 'rgba(15, 23, 42, 0.9)', overflow: 'hidden' }}>
+                    <div style={{ height: 6, borderRadius: 999, background: 'var(--surface-subtle)', overflow: 'hidden' }}>
                       <div
                         style={{
                           width: `${Math.max(4, cat.percentage)}%`,
@@ -1074,19 +1093,19 @@ export default function AnalyticsPage() {
               style={{
                 padding: 10,
                 borderRadius: 10,
-                background: 'rgba(6, 12, 32, 0.78)',
+                background: 'var(--surface-subtle)',
                 border: '1px solid rgba(139, 92, 246, 0.24)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <span style={{ fontSize: '0.73rem', color: '#cbd5e1', fontWeight: 600 }}>Recurring Trend</span>
+                <span style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Recurring Trend</span>
                 <span
                   style={{
                     fontSize: '0.67rem',
                     padding: '2px 6px',
                     borderRadius: 999,
                     background: 'rgba(139, 92, 246, 0.2)',
-                    color: '#c4b5fd',
+                    color: 'var(--accent-purple-text)',
                     fontWeight: 700,
                   }}
                 >
@@ -1167,8 +1186,8 @@ export default function AnalyticsPage() {
                   gap: 10,
                   padding: '8px 10px',
                   borderRadius: 9,
-                  background: 'rgba(6, 12, 30, 0.8)',
-                  border: '1px solid rgba(56, 189, 248, 0.14)',
+                  background: 'var(--surface-subtle)',
+                  border: '1px solid var(--border-soft)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
@@ -1186,10 +1205,10 @@ export default function AnalyticsPage() {
                     {rep.badge}
                   </span>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {rep.title}
                     </div>
-                    <div style={{ fontSize: '0.69rem', color: '#64748b' }}>{rep.date}</div>
+                    <div style={{ fontSize: '0.69rem', color: 'var(--text-muted)' }}>{rep.date}</div>
                   </div>
                 </div>
 
@@ -1214,9 +1233,9 @@ export default function AnalyticsPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 0.75fr', gap: 10, alignItems: 'stretch' }}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#94a3b8', marginBottom: 4 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 4 }}>
                 <span>Ticket Volume Forecast</span>
-                <span style={{ color: '#c4b5fd' }}>Actual vs Predicted</span>
+                <span style={{ color: 'var(--accent-purple-text)' }}>Actual vs Predicted</span>
               </div>
               <ForecastAreaChart
                 series={predictiveForecast.series}
@@ -1238,7 +1257,7 @@ export default function AnalyticsPage() {
                 gap: 6,
               }}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', color: '#e2e8f0', fontWeight: 600 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                 <AlertTriangle size={13} color="#fbbf24" /> SLA Breach Risk
               </span>
               <span
@@ -1255,7 +1274,7 @@ export default function AnalyticsPage() {
               >
                 {predictiveForecast.slaBreachRisk}
               </span>
-              <span style={{ fontSize: '0.73rem', color: '#34d399', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.73rem', color: 'var(--accent-green-text)', fontWeight: 600 }}>
                 {predictiveForecast.breachRiskPct}% variance
               </span>
             </div>
@@ -1286,7 +1305,7 @@ export default function AnalyticsPage() {
               maxHeight: '86vh',
               overflowY: 'auto',
               padding: 24,
-              background: 'rgba(8, 15, 36, 0.98)',
+              background: 'var(--surface-subtle)',
               display: 'flex',
               flexDirection: 'column',
               gap: 16,
@@ -1299,28 +1318,28 @@ export default function AnalyticsPage() {
               <button
                 type="button"
                 onClick={() => setShowInsightsModal(false)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
                 <X size={18} />
               </button>
             </div>
 
             <div className="grid-3">
-              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(6, 12, 30, 0.8)', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
-                <div style={{ fontSize: '0.76rem', color: '#94a3b8' }}>Customer Satisfaction</div>
-                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#fbbf24', display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+              <div style={{ padding: 12, borderRadius: 10, background: 'var(--surface-subtle)', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Customer Satisfaction</div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--accent-amber-text)', display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
                   <Star size={18} color="#fbbf24" fill="#fbbf24" /> {kpis.customerSatisfaction}/5
                 </div>
               </div>
-              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(6, 12, 30, 0.8)', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
-                <div style={{ fontSize: '0.76rem', color: '#94a3b8' }}>Peak Ticket Hours</div>
-                <div style={{ fontSize: '1.12rem', fontWeight: 700, color: '#00d2ff', marginTop: 6 }}>
+              <div style={{ padding: 12, borderRadius: 10, background: 'var(--surface-subtle)', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Peak Ticket Hours</div>
+                <div style={{ fontSize: '1.12rem', fontWeight: 700, color: 'var(--accent-cyan-text)', marginTop: 6 }}>
                   {aiInsightsSummary.peakHoursLabel}
                 </div>
               </div>
-              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(6, 12, 30, 0.8)', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
-                <div style={{ fontSize: '0.76rem', color: '#94a3b8' }}>Within SLA / Resolved</div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#34d399', marginTop: 4 }}>
+              <div style={{ padding: 12, borderRadius: 10, background: 'var(--surface-subtle)', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Within SLA / Resolved</div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--accent-green-text)', marginTop: 4 }}>
                   {kpis.slaMetCount} / {kpis.resolvedCount}
                 </div>
               </div>
@@ -1329,7 +1348,7 @@ export default function AnalyticsPage() {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: '#94a3b8', textAlign: 'left' }}>
+                  <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: 'var(--text-muted)', textAlign: 'left' }}>
                     <th style={{ padding: '8px 6px' }}>Department</th>
                     <th style={{ padding: '8px 6px' }}>Total</th>
                     <th style={{ padding: '8px 6px' }}>Resolved</th>
@@ -1341,8 +1360,8 @@ export default function AnalyticsPage() {
                     <tr key={d.name} style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.1)' }}>
                       <td style={{ padding: '9px 6px', fontWeight: 600 }}>{d.name}</td>
                       <td style={{ padding: '9px 6px' }}>{d.totalTickets}</td>
-                      <td style={{ padding: '9px 6px', color: '#34d399' }}>{d.resolvedTickets}</td>
-                      <td style={{ padding: '9px 6px', color: '#cbd5e1' }}>{d.avgResolutionHours} hrs</td>
+                      <td style={{ padding: '9px 6px', color: 'var(--accent-green-text)' }}>{d.resolvedTickets}</td>
+                      <td style={{ padding: '9px 6px', color: 'var(--text-secondary)' }}>{d.avgResolutionHours} hrs</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1354,7 +1373,7 @@ export default function AnalyticsPage() {
                 style={{
                   padding: 14,
                   borderRadius: 10,
-                  background: 'rgba(6, 12, 30, 0.85)',
+                  background: 'var(--surface-subtle)',
                   border: '1px solid rgba(56, 189, 248, 0.2)',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -1368,7 +1387,7 @@ export default function AnalyticsPage() {
                     <Database size={15} color="#00d2ff" /> Power BI Dataset Sync (
                     {pbiStatus?.configured ? 'Configured' : 'Disabled - Blank Credentials'})
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: 3 }}>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 3 }}>
                     Last Push: {pbiStatus?.lastPushedAt ? new Date(pbiStatus.lastPushedAt).toLocaleString() : 'Never'}
                   </div>
                 </div>

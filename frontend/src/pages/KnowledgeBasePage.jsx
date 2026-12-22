@@ -130,7 +130,7 @@ export default function KnowledgeBasePage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ fontSize: '1.65rem', fontWeight: 700 }}>Knowledge Base</h1>
-          <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginTop: 3 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginTop: 3 }}>
             Find quick solutions to common issues
           </p>
         </div>
@@ -191,22 +191,29 @@ export default function KnowledgeBasePage() {
 
       {/* Article Cards Grid */}
       {loading ? (
-        <div className="nexus-card" style={{ padding: 30, textAlign: 'center', color: '#94a3b8' }}>
-          Loading articles...
+        <div className="grid-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={`kb-sk-${idx}`} className="nexus-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="nexus-skeleton" style={{ width: 40, height: 40, borderRadius: 10 }} />
+              <div className="nexus-skeleton" style={{ width: '75%', height: 18 }} />
+              <div className="nexus-skeleton" style={{ width: '100%', height: 44 }} />
+            </div>
+          ))}
         </div>
       ) : articles.length === 0 ? (
-        <div className="nexus-card" style={{ padding: 30, textAlign: 'center', color: '#94a3b8' }}>
+        <div className="nexus-card" style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)' }}>
           No articles match your search.
         </div>
       ) : (
-        <div className="grid-3">
-          {articles.map((art) => {
+        <div className="grid-3 stagger-in">
+          {articles.map((art, idx) => {
             const CatIcon = CATEGORY_ICONS[art.category] || BookOpen;
             return (
               <div
                 key={art._id}
                 className="nexus-card nexus-card-hover"
                 style={{
+                  '--i': Math.min(idx, 12),
                   padding: 20,
                   display: 'flex',
                   flexDirection: 'column',
@@ -228,7 +235,7 @@ export default function KnowledgeBasePage() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#00d2ff',
+                        color: 'var(--accent-cyan-text)',
                       }}
                     >
                       <CatIcon size={20} />
@@ -237,7 +244,7 @@ export default function KnowledgeBasePage() {
                       className="badge"
                       style={{
                         background: 'rgba(37, 99, 235, 0.18)',
-                        color: '#60a5fa',
+                        color: 'var(--accent-blue-text)',
                         border: '1px solid rgba(59, 130, 246, 0.35)',
                       }}
                     >
@@ -245,8 +252,8 @@ export default function KnowledgeBasePage() {
                     </span>
                   </div>
 
-                  <h3 style={{ fontSize: '1.02rem', fontWeight: 700, color: '#f8fafc' }}>{art.title}</h3>
-                  <p style={{ fontSize: '0.84rem', color: '#94a3b8', marginTop: 6, lineHeight: 1.5 }}>
+                  <h3 style={{ fontSize: '1.02rem', fontWeight: 700, color: 'var(--text-primary)' }}>{art.title}</h3>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.5 }}>
                     {art.summary}
                   </p>
                 </div>
@@ -257,9 +264,9 @@ export default function KnowledgeBasePage() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     paddingTop: 10,
-                    borderTop: '1px solid rgba(56, 189, 248, 0.12)',
+                    borderTop: '1px solid var(--border-soft)',
                     fontSize: '0.76rem',
-                    color: '#64748b',
+                    color: 'var(--text-muted)',
                   }}
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -307,29 +314,29 @@ export default function KnowledgeBasePage() {
             zIndex: 80,
           }}
         >
-          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 560, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 560, padding: 24, background: 'var(--surface-subtle)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <span className="badge" style={{ background: 'rgba(14,165,233,0.18)', color: '#38bdf8' }}>
+              <span className="badge" style={{ background: 'rgba(14,165,233,0.18)', color: 'var(--accent-cyan-text)' }}>
                 {readingArticle.category}
               </span>
               <button
                 type="button"
                 onClick={() => setReadingArticle(null)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
                 <X size={18} />
               </button>
             </div>
             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: 8 }}>{readingArticle.title}</h2>
-            <p style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 16 }}>{readingArticle.summary}</p>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: 16 }}>{readingArticle.summary}</p>
             <div
               style={{
                 padding: 14,
                 borderRadius: 10,
-                background: 'rgba(6, 12, 30, 0.85)',
-                border: '1px solid rgba(56, 189, 248, 0.18)',
+                background: 'var(--surface-subtle)',
+                border: '1px solid var(--border-soft)',
                 fontSize: '0.9rem',
-                color: '#e2e8f0',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.65,
                 whiteSpace: 'pre-wrap',
               }}
@@ -356,7 +363,7 @@ export default function KnowledgeBasePage() {
             zIndex: 80,
           }}
         >
-          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 540, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 540, padding: 24, background: 'var(--surface-subtle)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
                 {editingArticle._id ? 'Edit Knowledge Base Article' : 'New Knowledge Base Article'}
@@ -364,7 +371,7 @@ export default function KnowledgeBasePage() {
               <button
                 type="button"
                 onClick={() => setEditingArticle(null)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
                 <X size={18} />
               </button>

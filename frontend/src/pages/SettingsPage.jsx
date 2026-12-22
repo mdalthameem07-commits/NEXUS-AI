@@ -589,13 +589,13 @@ export default function SettingsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div>
         <h1 style={{ fontSize: '1.65rem', fontWeight: 700 }}>Settings</h1>
-        <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginTop: 3 }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginTop: 3 }}>
           Configure your preferences and system options
         </p>
       </div>
 
       {/* Role-scoped Tabs */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid rgba(56, 189, 248, 0.16)', paddingBottom: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid var(--border-soft)', paddingBottom: 12 }}>
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -628,7 +628,7 @@ export default function SettingsPage() {
                     borderRadius: 999,
                     background: 'rgba(244, 63, 94, 0.2)',
                     border: '1px solid rgba(244, 63, 94, 0.45)',
-                    color: '#fda4af',
+                    color: 'var(--accent-red-text)',
                     fontSize: '0.72rem',
                     fontWeight: 700,
                   }}
@@ -642,7 +642,7 @@ export default function SettingsPage() {
       </div>
 
       {loading ? (
-        <div className="nexus-card" style={{ padding: 28, color: '#94a3b8' }}>Loading settings...</div>
+        <div className="nexus-card" style={{ padding: 28, color: 'var(--text-muted)' }}>Loading settings...</div>
       ) : (
         <>
           {/* PROFILE & CHANGE PASSWORD PANELS (All Roles) */}
@@ -667,7 +667,7 @@ export default function SettingsPage() {
                   </div>
                   <div>
                     <div style={{ fontSize: '1.1rem', fontWeight: 700 }}>{fullName}</div>
-                    <div style={{ fontSize: '0.84rem', color: '#94a3b8', marginBottom: 4 }}>{email}</div>
+                    <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: 4 }}>{email}</div>
                     <RoleBadge role={user?.role} />
                   </div>
                 </div>
@@ -729,7 +729,7 @@ export default function SettingsPage() {
                   <Lock size={17} color="#00d2ff" />
                   <h2 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Change Password &amp; Session Security</h2>
                 </div>
-                <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: 0 }}>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
                   Updating your password automatically revokes older signed-in sessions on other browsers/devices.
                 </p>
                 <div>
@@ -802,8 +802,8 @@ export default function SettingsPage() {
                     justifyContent: 'space-between',
                     padding: '12px 14px',
                     borderRadius: 10,
-                    background: 'rgba(6, 12, 30, 0.8)',
-                    border: '1px solid rgba(56, 189, 248, 0.16)',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--border-soft)',
                     cursor: 'pointer',
                   }}
                 >
@@ -832,7 +832,7 @@ export default function SettingsPage() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                 <div>
                   <h2 style={{ fontSize: '1.15rem', fontWeight: 700 }}>Team &amp; User Management</h2>
-                  <p style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                     Create Employee, Technician, or Admin accounts, update roles &amp; departments, reset passwords, or deactivate access.
                   </p>
                 </div>
@@ -866,10 +866,10 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div style={{ overflowX: 'auto' }}>
+              <div className="nexus-table-wrap" style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', fontSize: '0.86rem' }}>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: '#94a3b8', textAlign: 'left' }}>
+                    <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: 'var(--text-muted)', textAlign: 'left' }}>
                       <th style={{ padding: '10px 8px' }}>Name</th>
                       <th style={{ padding: '10px 8px' }}>Email</th>
                       <th style={{ padding: '10px 8px' }}>Role</th>
@@ -886,10 +886,10 @@ export default function SettingsPage() {
                           <td style={{ padding: '11px 8px', fontWeight: 600 }}>
                             {u.name}
                             {isSelf && (
-                              <span style={{ marginLeft: 6, fontSize: '0.7rem', color: '#38bdf8' }}>(You)</span>
+                              <span style={{ marginLeft: 6, fontSize: '0.7rem', color: 'var(--accent-cyan-text)' }}>(You)</span>
                             )}
                           </td>
-                          <td style={{ padding: '11px 8px', color: '#cbd5e1' }}>{u.email}</td>
+                          <td style={{ padding: '11px 8px', color: 'var(--text-secondary)' }}>{u.email}</td>
                           <td style={{ padding: '11px 8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                               <select
@@ -1016,7 +1016,7 @@ export default function SettingsPage() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                 <div>
                   <h2 style={{ fontSize: '1.15rem', fontWeight: 700 }}>Departments</h2>
-                  <p style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                     Create, edit, bulk-reassign users &amp; tickets, and remove empty departments.
                   </p>
                 </div>
@@ -1036,7 +1036,7 @@ export default function SettingsPage() {
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: '#94a3b8', textAlign: 'left' }}>
+                    <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: 'var(--text-muted)', textAlign: 'left' }}>
                       <th style={{ padding: '10px 8px' }}>Department</th>
                       <th style={{ padding: '10px 8px' }}>Description</th>
                       <th style={{ padding: '10px 8px' }}>Users</th>
@@ -1049,8 +1049,8 @@ export default function SettingsPage() {
                       const hasRefs = (d.userCount || 0) > 0 || (d.ticketCount || 0) > 0;
                       return (
                         <tr key={d._id} style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.1)' }}>
-                          <td style={{ padding: '11px 8px', fontWeight: 700, color: '#f8fafc' }}>{d.name}</td>
-                          <td style={{ padding: '11px 8px', color: '#94a3b8' }}>{d.description || '—'}</td>
+                          <td style={{ padding: '11px 8px', fontWeight: 700, color: 'var(--text-primary)' }}>{d.name}</td>
+                          <td style={{ padding: '11px 8px', color: 'var(--text-muted)' }}>{d.description || '—'}</td>
                           <td style={{ padding: '11px 8px' }}>{d.userCount ?? 0}</td>
                           <td style={{ padding: '11px 8px' }}>{d.ticketCount ?? 0}</td>
                           <td style={{ padding: '11px 8px', textAlign: 'right' }}>
@@ -1105,7 +1105,7 @@ export default function SettingsPage() {
                   <h2 style={{ fontSize: '1.12rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                     <RotateCcw size={18} color="#00d2ff" /> Admin Recycle Bin
                   </h2>
-                  <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 3 }}>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 3 }}>
                     Accidentally deleted tickets (with messages, activity log, attachments), Knowledge Base articles, and User accounts stay here for <strong>30 days</strong> before permanent purge.
                   </p>
                 </div>
@@ -1195,7 +1195,7 @@ export default function SettingsPage() {
 
               {/* Recycled items list */}
               {recycleLoading ? (
-                <div style={{ padding: 28, textAlign: 'center', color: '#94a3b8' }}>Loading deleted items...</div>
+                <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-muted)' }}>Loading deleted items...</div>
               ) : recycleItems.length === 0 ? (
                 <div
                   style={{
@@ -1203,12 +1203,12 @@ export default function SettingsPage() {
                     textAlign: 'center',
                     borderRadius: 12,
                     border: '1px dashed rgba(56, 189, 248, 0.22)',
-                    background: 'rgba(6, 12, 30, 0.55)',
-                    color: '#94a3b8',
+                    background: 'var(--surface-subtle)',
+                    color: 'var(--text-muted)',
                   }}
                 >
                   <RotateCcw size={28} color="#38bdf8" style={{ margin: '0 auto 10px', opacity: 0.7 }} />
-                  <div style={{ fontWeight: 600, color: '#e2e8f0', marginBottom: 4 }}>Recycle Bin is empty</div>
+                  <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 4 }}>Recycle Bin is empty</div>
                   <div style={{ fontSize: '0.82rem' }}>
                     Deleted tickets, Knowledge Base articles, and users will appear here for 30 days.
                   </div>
@@ -1224,7 +1224,7 @@ export default function SettingsPage() {
                         style={{
                           padding: '14px 16px',
                           borderRadius: 12,
-                          background: 'rgba(6, 12, 30, 0.85)',
+                          background: 'var(--surface-subtle)',
                           border: '1px solid rgba(56, 189, 248, 0.2)',
                           display: 'flex',
                           justifyContent: 'space-between',
@@ -1259,7 +1259,7 @@ export default function SettingsPage() {
                               {isTicket ? `#${item.ticketNumber}` : isUser ? 'User Account' : 'KB Article'}
                             </span>
 
-                            <span style={{ fontWeight: 700, fontSize: '0.94rem', color: '#f8fafc' }}>
+                            <span style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--text-primary)' }}>
                               {item.title}
                             </span>
 
@@ -1291,7 +1291,7 @@ export default function SettingsPage() {
                                   className="badge"
                                   style={{
                                     background: 'rgba(14, 165, 233, 0.14)',
-                                    color: '#38bdf8',
+                                    color: 'var(--accent-cyan-text)',
                                     border: '1px solid rgba(56, 189, 248, 0.3)',
                                   }}
                                 >
@@ -1303,18 +1303,18 @@ export default function SettingsPage() {
                             {isTicket && item.status && <StatusBadge status={item.status} />}
                           </div>
 
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: '0.77rem', color: '#94a3b8' }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: '0.77rem', color: 'var(--text-muted)' }}>
                             {isUser && (
                               <>
                                 <span>
-                                  Email: <strong style={{ color: '#cbd5e1' }}>{item.email}</strong>
+                                  Email: <strong style={{ color: 'var(--text-secondary)' }}>{item.email}</strong>
                                 </span>
                                 <span>
-                                  Dept: <strong style={{ color: '#cbd5e1' }}>{item.departmentName || 'IT Support'}</strong>
+                                  Dept: <strong style={{ color: 'var(--text-secondary)' }}>{item.departmentName || 'IT Support'}</strong>
                                 </span>
                                 {item.unassignedTicketCount > 0 && (
                                   <span>
-                                    Unassigned on delete: <strong style={{ color: '#cbd5e1' }}>{item.unassignedTicketCount} ticket(s)</strong>
+                                    Unassigned on delete: <strong style={{ color: 'var(--text-secondary)' }}>{item.unassignedTicketCount} ticket(s)</strong>
                                   </span>
                                 )}
                               </>
@@ -1322,10 +1322,10 @@ export default function SettingsPage() {
                             {isTicket && (
                               <>
                                 <span>
-                                  Dept: <strong style={{ color: '#cbd5e1' }}>{item.departmentName || 'IT Support'}</strong>
+                                  Dept: <strong style={{ color: 'var(--text-secondary)' }}>{item.departmentName || 'IT Support'}</strong>
                                 </span>
                                 <span>
-                                  Assignee: <strong style={{ color: '#cbd5e1' }}>{item.assigneeName || 'Unassigned'}</strong>
+                                  Assignee: <strong style={{ color: 'var(--text-secondary)' }}>{item.assigneeName || 'Unassigned'}</strong>
                                 </span>
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                   <MessageSquare size={12} /> {item.messageCount || 0} msg(s)
@@ -1336,7 +1336,7 @@ export default function SettingsPage() {
                               </>
                             )}
                             <span>
-                              Deleted by <strong style={{ color: '#e2e8f0' }}>{item.deletedByName}</strong> on{' '}
+                              Deleted by <strong style={{ color: 'var(--text-secondary)' }}>{item.deletedByName}</strong> on{' '}
                               {new Date(item.deletedAt).toLocaleString()}
                             </span>
                             <span
@@ -1412,7 +1412,7 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 10, background: 'rgba(6, 12, 30, 0.8)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 10, background: 'var(--surface-subtle)' }}>
                 <span style={{ fontSize: '0.88rem' }}>Enforce strict server-side RBAC scoping</span>
                 <input
                   type="checkbox"
@@ -1422,7 +1422,7 @@ export default function SettingsPage() {
                 />
               </label>
 
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 10, background: 'rgba(6, 12, 30, 0.8)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 10, background: 'var(--surface-subtle)' }}>
                 <span style={{ fontSize: '0.88rem' }}>Allow self-registration (Employee role default)</span>
                 <input
                   type="checkbox"
@@ -1454,19 +1454,19 @@ export default function SettingsPage() {
                 </span>
               </div>
 
-              <p style={{ fontSize: '0.86rem', color: '#94a3b8', lineHeight: 1.55 }}>
+              <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
                 Configure <code>POWERBI_CLIENT_ID</code>, <code>POWERBI_CLIENT_SECRET</code>,{' '}
                 <code>POWERBI_TENANT_ID</code>, <code>POWERBI_WORKSPACE_ID</code>, and{' '}
                 <code>POWERBI_DATASET_ID</code> in <code>backend/.env</code> after running{' '}
                 <code>npm run setup:powerbi</code>.
               </p>
 
-              <div style={{ padding: 14, borderRadius: 10, background: 'rgba(6, 12, 30, 0.85)', fontSize: '0.84rem', display: 'grid', gap: 6 }}>
+              <div style={{ padding: 14, borderRadius: 10, background: 'var(--surface-subtle)', fontSize: '0.84rem', display: 'grid', gap: 6 }}>
                 <div>Timer Interval: <strong>{powerBi?.intervalMinutes ?? 1} minute(s)</strong></div>
                 <div>Last Push: <strong>{powerBi?.lastPushedAt ? new Date(powerBi.lastPushedAt).toLocaleString() : 'Never'}</strong></div>
                 <div>Last Trigger: <strong>{powerBi?.lastTrigger || '—'}</strong></div>
                 <div>Last Ticket Rows Pushed: <strong>{powerBi?.lastTicketCount ?? 0}</strong></div>
-                {powerBi?.lastError && <div style={{ color: '#f87171' }}>Last Error: {powerBi.lastError}</div>}
+                {powerBi?.lastError && <div style={{ color: 'var(--accent-red-text)' }}>Last Error: {powerBi.lastError}</div>}
               </div>
 
               <div>
@@ -1494,12 +1494,12 @@ export default function SettingsPage() {
             zIndex: 80,
           }}
         >
-          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 460, padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 460, padding: 24, background: 'var(--surface-subtle)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
               <h3 style={{ fontSize: '1.08rem', fontWeight: 700 }}>
                 {deptModal._id ? 'Edit Department' : 'Create Department'}
               </h3>
-              <button type="button" onClick={() => setDeptModal(null)} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+              <button type="button" onClick={() => setDeptModal(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 <X size={18} />
               </button>
             </div>
@@ -1547,12 +1547,12 @@ export default function SettingsPage() {
             zIndex: 85,
           }}
         >
-          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 620, maxHeight: '88vh', overflowY: 'auto', padding: 24, background: 'rgba(8, 15, 36, 0.98)' }}>
+          <div className="nexus-card nexus-popup" style={{ width: '100%', maxWidth: 620, maxHeight: '88vh', overflowY: 'auto', padding: 24, background: 'var(--surface-subtle)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
                 Bulk Reassign from &ldquo;{reassignModal.department.name}&rdquo;
               </h3>
-              <button type="button" onClick={() => setReassignModal(null)} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+              <button type="button" onClick={() => setReassignModal(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 <X size={18} />
               </button>
             </div>
@@ -1582,7 +1582,7 @@ export default function SettingsPage() {
                   <span>Users ({selectedUserIds.length}/{reassignModal.users.length} selected)</span>
                   <button
                     type="button"
-                    style={{ background: 'transparent', border: 'none', color: '#38bdf8', cursor: 'pointer', fontSize: '0.78rem' }}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--accent-cyan-text)', cursor: 'pointer', fontSize: '0.78rem' }}
                     onClick={() =>
                       setSelectedUserIds(
                         selectedUserIds.length === reassignModal.users.length
@@ -1594,9 +1594,9 @@ export default function SettingsPage() {
                     {selectedUserIds.length === reassignModal.users.length ? 'Deselect All' : 'Select All'}
                   </button>
                 </div>
-                <div style={{ maxHeight: 130, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5, padding: 8, borderRadius: 9, background: 'rgba(6, 12, 30, 0.85)' }}>
+                <div style={{ maxHeight: 130, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5, padding: 8, borderRadius: 9, background: 'var(--surface-subtle)' }}>
                   {reassignModal.users.length === 0 ? (
-                    <span style={{ fontSize: '0.8rem', color: '#64748b' }}>No users attached.</span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No users attached.</span>
                   ) : (
                     reassignModal.users.map((u) => (
                       <label key={u._id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.82rem', cursor: 'pointer' }}>
@@ -1622,7 +1622,7 @@ export default function SettingsPage() {
                   <span>
                     Tickets ({reassignAllTickets ? reassignModal.totalTicketCount : selectedTicketIds.length} / {reassignModal.totalTicketCount})
                   </span>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: '#38bdf8', cursor: 'pointer' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--accent-cyan-text)', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={reassignAllTickets}
@@ -1632,9 +1632,9 @@ export default function SettingsPage() {
                   </label>
                 </div>
                 {!reassignAllTickets && (
-                  <div style={{ maxHeight: 150, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5, padding: 8, borderRadius: 9, background: 'rgba(6, 12, 30, 0.85)' }}>
+                  <div style={{ maxHeight: 150, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5, padding: 8, borderRadius: 9, background: 'var(--surface-subtle)' }}>
                     {reassignModal.tickets.length === 0 ? (
-                      <span style={{ fontSize: '0.8rem', color: '#64748b' }}>No tickets attached.</span>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No tickets attached.</span>
                     ) : (
                       reassignModal.tickets.map((t) => (
                         <label key={t._id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8rem', cursor: 'pointer' }}>
@@ -1687,18 +1687,18 @@ export default function SettingsPage() {
               width: '100%',
               maxWidth: 460,
               padding: 24,
-              background: 'rgba(8, 15, 36, 0.98)',
+              background: 'var(--surface-subtle)',
               border: '1px solid rgba(244, 63, 94, 0.4)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
               <AlertTriangle size={20} color="#fb7185" />
-              <h3 style={{ fontSize: '1.08rem', fontWeight: 700, color: '#fda4af' }}>
+              <h3 style={{ fontSize: '1.08rem', fontWeight: 700, color: 'var(--accent-red-text)' }}>
                 {permanentConfirm.mode === 'empty' ? 'Empty Recycle Bin?' : 'Delete Forever?'}
               </h3>
             </div>
 
-            <p style={{ fontSize: '0.86rem', color: '#cbd5e1', lineHeight: 1.55, marginBottom: 18 }}>
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: 18 }}>
               {permanentConfirm.mode === 'empty'
                 ? `This will permanently delete all ${
                     recycleTypeFilter === 'All' ? recycleCounts.total : recycleItems.length
@@ -1752,7 +1752,7 @@ export default function SettingsPage() {
               width: '100%',
               maxWidth: 500,
               padding: 24,
-              background: 'rgba(8, 15, 36, 0.98)',
+              background: 'var(--surface-subtle)',
               border: '1px solid rgba(56, 189, 248, 0.35)',
             }}
           >
@@ -1766,7 +1766,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setCreateUserModal(null)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
                 <X size={18} />
               </button>
@@ -1848,7 +1848,7 @@ export default function SettingsPage() {
                     style={{
                       background: 'transparent',
                       border: 'none',
-                      color: '#38bdf8',
+                      color: 'var(--accent-cyan-text)',
                       fontSize: '0.74rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1882,7 +1882,7 @@ export default function SettingsPage() {
                       transform: 'translateY(-50%)',
                       background: 'transparent',
                       border: 'none',
-                      color: '#94a3b8',
+                      color: 'var(--text-muted)',
                       cursor: 'pointer',
                     }}
                   >
@@ -1928,7 +1928,7 @@ export default function SettingsPage() {
               width: '100%',
               maxWidth: 460,
               padding: 24,
-              background: 'rgba(8, 15, 36, 0.98)',
+              background: 'var(--surface-subtle)',
               border: '1px solid rgba(56, 189, 248, 0.35)',
             }}
           >
@@ -1942,7 +1942,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setResetPwdModal(null)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
                 <X size={18} />
               </button>
@@ -1952,14 +1952,14 @@ export default function SettingsPage() {
               style={{
                 padding: '10px 12px',
                 borderRadius: 10,
-                background: 'rgba(6, 12, 30, 0.85)',
-                border: '1px solid rgba(56, 189, 248, 0.16)',
+                background: 'var(--surface-subtle)',
+                border: '1px solid var(--border-soft)',
                 marginBottom: 14,
                 fontSize: '0.82rem',
               }}
             >
-              <div style={{ fontWeight: 700, color: '#f8fafc' }}>{resetPwdModal.name}</div>
-              <div style={{ color: '#94a3b8', marginTop: 2 }}>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{resetPwdModal.name}</div>
+              <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>
                 {resetPwdModal.email} • <strong>{resetPwdModal.role}</strong>
               </div>
             </div>
@@ -1979,7 +1979,7 @@ export default function SettingsPage() {
                     style={{
                       background: 'transparent',
                       border: 'none',
-                      color: '#38bdf8',
+                      color: 'var(--accent-cyan-text)',
                       fontSize: '0.74rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -2013,14 +2013,14 @@ export default function SettingsPage() {
                       transform: 'translateY(-50%)',
                       background: 'transparent',
                       border: 'none',
-                      color: '#94a3b8',
+                      color: 'var(--text-muted)',
                       cursor: 'pointer',
                     }}
                   >
                     {showResetPwd ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
-                <p style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: 6, marginBottom: 0 }}>
+                <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 6, marginBottom: 0 }}>
                   All existing sessions for this user will be immediately revoked upon reset.
                 </p>
               </div>
@@ -2062,18 +2062,18 @@ export default function SettingsPage() {
               width: '100%',
               maxWidth: 440,
               padding: 24,
-              background: 'rgba(8, 15, 36, 0.98)',
+              background: 'var(--surface-subtle)',
               border: '1px solid rgba(244, 63, 94, 0.45)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
               <AlertTriangle size={20} color="#fb7185" />
-              <h3 style={{ fontSize: '1.08rem', fontWeight: 700, color: '#fda4af', margin: 0 }}>
+              <h3 style={{ fontSize: '1.08rem', fontWeight: 700, color: 'var(--accent-red-text)', margin: 0 }}>
                 Delete User Account?
               </h3>
             </div>
 
-            <p style={{ fontSize: '0.86rem', color: '#cbd5e1', lineHeight: 1.55, marginBottom: 18 }}>
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: 18 }}>
               Are you sure you want to delete <strong>{deleteUserModal.name}</strong> ({deleteUserModal.email})?
               They will be moved to the <strong>Recycle Bin for 30 days</strong> so you can restore their account later, and any assigned tickets will become Unassigned.
             </p>

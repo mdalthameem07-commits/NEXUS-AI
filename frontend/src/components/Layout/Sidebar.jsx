@@ -3,7 +3,7 @@
  * Preserves existing routes, role scoping (hides All Tickets & Tools for Employee, hides My Tickets for Admin), live ticket badge,
  * and signed-in user data from AuthContext.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
   LayoutGrid,
@@ -43,6 +43,8 @@ export default function Sidebar({ mobileOpen, onClose }) {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [ticketCount, setTicketCount] = useState(null);
+  const navRef = useRef(null);
+  const [indicator, setIndicator] = useState({ top: 0, height: 34, visible: false });
 
   const isEffectiveCollapsed = collapsed && !mobileOpen;
   const isEmployee = user?.role === 'Employee';
@@ -122,6 +124,23 @@ export default function Sidebar({ mobileOpen, onClose }) {
     return routerIsActive;
   };
 
+  useLayoutEffect(() => {
+    const navEl = navRef.current;
+    if (!navEl) return;
+    const activeEl = navEl.querySelector('.sidebar-nav-item.active');
+    if (activeEl) {
+      const navRect = navEl.getBoundingClientRect();
+      const actRect = activeEl.getBoundingClientRect();
+      setIndicator({
+        top: actRect.top - navRect.top + 6,
+        height: Math.max(18, actRect.height - 12),
+        visible: true,
+      });
+    } else {
+      setIndicator((prev) => ({ ...prev, visible: false }));
+    }
+  }, [location.pathname, location.search, isEffectiveCollapsed, user?.role]);
+
   return (
     <aside className={`app-sidebar ${mobileOpen ? 'open' : ''} ${isEffectiveCollapsed ? 'collapsed' : ''}`}>
       {/* Top Section: Header + Create Ticket + Grouped Nav */}
@@ -168,10 +187,10 @@ export default function Sidebar({ mobileOpen, onClose }) {
             </div>
             {!isEffectiveCollapsed && (
               <div style={{ lineHeight: 1.2 }}>
-                <div style={{ fontWeight: 700, fontSize: '1.02rem', color: '#ffffff', letterSpacing: '0.02em' }}>
+                <div style={{ fontWeight: 700, fontSize: '1.02rem', color: 'var(--text-primary)', letterSpacing: '0.02em' }}>
                   NEXUS AI
                 </div>
-                <div style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 500, marginTop: 1 }}>
+                <div style={{ fontSize: '0.7rem', color: 'var(--accent-cyan-text)', fontWeight: 500, marginTop: 1 }}>
                   IT Support Hub
                 </div>
               </div>
@@ -188,9 +207,9 @@ export default function Sidebar({ mobileOpen, onClose }) {
                 width: 30,
                 height: 30,
                 borderRadius: 8,
-                background: 'rgba(15, 23, 42, 0.75)',
-                border: '1px solid rgba(148, 163, 184, 0.2)',
-                color: '#94a3b8',
+                background: 'var(--glass-bg)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-muted)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -207,7 +226,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#94a3b8',
+                color: 'var(--text-muted)',
                 cursor: 'pointer',
               }}
               aria-label="Close navigation"
@@ -222,7 +241,8 @@ export default function Sidebar({ mobileOpen, onClose }) {
           <Link
             to="/tickets/new"
             onClick={onClose}
-            title="Create Ticket"
+            data-tooltip={isEffectiveCollapsed ? 'Create Ticket' : undefined}
+            title={isEffectiveCollapsed ? undefined : 'Create Ticket'}
             className="sidebar-cta-btn"
             style={{
               display: 'flex',
@@ -248,6 +268,8 @@ export default function Sidebar({ mobileOpen, onClose }) {
 
         {/* Grouped Navigation Sections */}
         <nav
+          ref={navRef}
+          className="sidebar-nav-container"
           style={{
             padding: isEffectiveCollapsed ? '4px 12px' : '4px 14px',
             display: 'flex',
@@ -255,6 +277,15 @@ export default function Sidebar({ mobileOpen, onClose }) {
             gap: isEffectiveCollapsed ? 6 : 14,
           }}
         >
+          <div
+            className="sidebar-active-indicator"
+            aria-hidden="true"
+            style={{
+              transform: `translateY(${indicator.top}px)`,
+              height: indicator.height,
+              opacity: indicator.visible ? 1 : 0,
+            }}
+          />
           {sections.map((section) => (
             <div key={section.heading} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {!isEffectiveCollapsed && (
@@ -263,7 +294,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                     fontSize: '0.66rem',
                     fontWeight: 700,
                     letterSpacing: '0.09em',
-                    color: '#64748b',
+                    color: 'var(--text-muted)',
                     padding: '2px 10px 4px',
                     textTransform: 'uppercase',
                   }}
@@ -280,7 +311,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                     to={item.to}
                     end={item.end}
                     onClick={onClose}
-                    title={isEffectiveCollapsed ? item.label : undefined}
+                    data-tooltip={isEffectiveCollapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       `sidebar-nav-item ${isNavActive(item, isActive) ? 'active' : ''}`
                     }
@@ -295,7 +326,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                           height: 40,
                           margin: '0 auto',
                           borderRadius: 11,
-                          color: active ? '#00d2ff' : '#94a3b8',
+                          color: active ? 'var(--accent-cyan-text)' : 'var(--text-muted)',
                           background: active ? 'rgba(14, 165, 233, 0.16)' : 'transparent',
                           border: active ? '1px solid rgba(56, 189, 248, 0.28)' : '1px solid transparent',
                           boxShadow: active ? '0 0 16px rgba(0, 210, 255, 0.18)' : 'none',
@@ -312,7 +343,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                         borderRadius: 11,
                         fontSize: '0.86rem',
                         fontWeight: active ? 600 : 500,
-                        color: active ? '#ffffff' : '#94a3b8',
+                        color: active ? 'var(--text-primary)' : 'var(--text-muted)',
                         background: active ? 'rgba(14, 165, 233, 0.13)' : 'transparent',
                         border: active ? '1px solid rgba(56, 189, 248, 0.25)' : '1px solid transparent',
                         boxShadow: active ? 'inset 0 1px 0 rgba(125, 211, 252, 0.08)' : 'none',
@@ -325,7 +356,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                       return (
                         <>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                            <Icon size={17} color={active ? '#00d2ff' : 'currentColor'} />
+                            <Icon size={17} color={active ? 'var(--accent-cyan-text)' : 'currentColor'} />
                             {!isEffectiveCollapsed && <span>{item.label}</span>}
                           </span>
                           {!isEffectiveCollapsed && item.badge !== undefined && item.badge !== null && (
@@ -357,9 +388,10 @@ export default function Sidebar({ mobileOpen, onClose }) {
       {/* Bottom Cards: Ask Nexus AI + User Profile */}
       <div
         style={{
-          padding: isEffectiveCollapsed ? '14px 12px 16px' : '12px 14px 14px',
+          padding: isEffectiveCollapsed ? '14px 12px 20px' : '12px 14px 16px',
           display: 'flex',
           flexDirection: 'column',
+          alignItems: isEffectiveCollapsed ? 'center' : 'stretch',
           gap: 10,
         }}
       >
@@ -367,13 +399,12 @@ export default function Sidebar({ mobileOpen, onClose }) {
           <Link
             to="/ai-assistant"
             onClick={onClose}
-            className="sidebar-card-link"
+            className="sidebar-card-link nexus-gradient-border"
             style={{
               padding: '12px 14px',
               borderRadius: 13,
-              background: 'rgba(14, 30, 58, 0.52)',
-              border: '1px solid rgba(56, 189, 248, 0.34)',
-              boxShadow: 'inset 0 0 18px rgba(0, 210, 255, 0.06)',
+              background: 'var(--glass-bg)',
+              border: '1px solid var(--glass-border)',
               display: 'flex',
               alignItems: 'center',
               gap: 12,
@@ -381,8 +412,8 @@ export default function Sidebar({ mobileOpen, onClose }) {
           >
             <FourPointStarIcon />
             <div>
-              <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#ffffff' }}>Ask Nexus AI</div>
-              <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: 1 }}>Smarter IT support</div>
+              <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>Ask Nexus AI</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 1 }}>Smarter IT support</div>
             </div>
           </Link>
         )}
@@ -390,7 +421,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
         <Link
           to="/settings"
           onClick={onClose}
-          className="sidebar-card-link"
+          className={`sidebar-card-link ${!isEffectiveCollapsed ? 'nexus-gradient-border' : ''}`}
           title={isEffectiveCollapsed ? `${user?.name} (${roleDisplay})` : undefined}
           style={
             isEffectiveCollapsed
@@ -398,12 +429,20 @@ export default function Sidebar({ mobileOpen, onClose }) {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  width: 44,
+                  height: 44,
+                  padding: 4,
+                  margin: '0 auto',
+                  borderRadius: 13,
+                  border: '1px solid var(--border-subtle)',
+                  background: 'var(--glass-bg)',
+                  boxShadow: 'inset 0 1px 0 var(--glass-highlight)',
                 }
               : {
                   padding: '10px 12px',
                   borderRadius: 13,
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  background: 'rgba(15, 23, 42, 0.55)',
+                  border: '1px solid var(--glass-border)',
+                  background: 'var(--glass-bg)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 11,
@@ -412,8 +451,8 @@ export default function Sidebar({ mobileOpen, onClose }) {
         >
           <div
             style={{
-              width: 34,
-              height: 34,
+              width: isEffectiveCollapsed ? 32 : 34,
+              height: isEffectiveCollapsed ? 32 : 34,
               borderRadius: '50%',
               background: 'linear-gradient(135deg, #00b4ff, #0284c7)',
               display: 'flex',
@@ -434,7 +473,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                 style={{
                   fontSize: '0.84rem',
                   fontWeight: 600,
-                  color: '#ffffff',
+                  color: 'var(--text-primary)',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -448,7 +487,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                   alignItems: 'center',
                   gap: 5,
                   fontSize: '0.72rem',
-                  color: '#34d399',
+                  color: 'var(--accent-green-text)',
                   marginTop: 1,
                 }}
               >

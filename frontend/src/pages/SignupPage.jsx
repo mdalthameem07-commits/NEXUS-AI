@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import Footer from '../components/Layout/Footer';
 import { useToast } from '../components/Common/Toast';
+import GlassBackdrop from '../components/Common/GlassBackdrop';
 
 export default function SignupPage() {
   const { register } = useAuth();
@@ -55,9 +56,12 @@ export default function SignupPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <GlassBackdrop />
       <header
         style={{
+          position: 'relative',
+          zIndex: 2,
           maxWidth: 1320,
           width: '100%',
           margin: '0 auto',
@@ -94,19 +98,17 @@ export default function SignupPage() {
         </Link>
       </header>
 
-      <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 24px 48px' }}>
+      <main style={{ position: 'relative', zIndex: 2, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 24px 48px' }}>
         <div
-          className="nexus-card"
+          className="nexus-card nexus-popup nexus-gradient-border"
           style={{
-            padding: 30,
+            padding: 32,
             maxWidth: 460,
             width: '100%',
-            borderColor: 'rgba(56, 189, 248, 0.36)',
-            boxShadow: '0 0 42px rgba(14, 165, 233, 0.2)',
           }}
         >
           <h1 style={{ fontSize: '1.55rem', fontWeight: 700, textAlign: 'center' }}>Create Account</h1>
-          <p style={{ fontSize: '0.86rem', color: '#94a3b8', textAlign: 'center', marginTop: 4 }}>
+          <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: 4 }}>
             Register as a Nexus AI Employee
           </p>
 
@@ -118,7 +120,7 @@ export default function SignupPage() {
                 borderRadius: 9,
                 background: 'rgba(239, 68, 68, 0.14)',
                 border: '1px solid rgba(239, 68, 68, 0.45)',
-                color: '#fca5a5',
+                color: 'var(--accent-red-text)',
                 fontSize: '0.83rem',
               }}
             >
@@ -206,7 +208,7 @@ export default function SignupPage() {
                   transform: 'translateY(-50%)',
                   background: 'transparent',
                   border: 'none',
-                  color: '#64748b',
+                  color: 'var(--text-muted)',
                   cursor: 'pointer',
                   display: 'flex',
                 }}
@@ -221,16 +223,18 @@ export default function SignupPage() {
             </button>
           </form>
 
-          <div style={{ marginTop: 18, textAlign: 'center', fontSize: '0.84rem', color: '#94a3b8' }}>
+          <div style={{ marginTop: 18, textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
             Already have an account?{' '}
-            <Link to="/login" style={{ color: '#00d2ff', fontWeight: 600 }}>
+            <Link to="/login" style={{ color: 'var(--accent-cyan-text)', fontWeight: 600 }}>
               Sign In
             </Link>
           </div>
         </div>
       </main>
 
-      <Footer />
+      <div style={{ position: 'relative', zIndex: 2 }}>
+        <Footer />
+      </div>
     </div>
   );
 }

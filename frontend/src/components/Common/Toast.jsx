@@ -1,5 +1,5 @@
 /**
- * Non-blocking toast notification provider for success, info, and error alerts.
+ * Non-blocking slide-in glass toast notification provider anchored top-right.
  */
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
@@ -26,24 +26,35 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
       <div
+        role="region"
+        aria-live="polite"
+        aria-label="Notifications"
         style={{
           position: 'fixed',
-          bottom: 24,
-          right: 24,
+          top: 76,
+          right: 22,
           zIndex: 9999,
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
           maxWidth: 380,
+          width: 'calc(100vw - 44px)',
+          pointerEvents: 'none',
         }}
       >
         {toasts.map((t) => {
           const border =
             t.type === 'success'
-              ? 'rgba(16, 185, 129, 0.6)'
+              ? 'rgba(16, 185, 129, 0.55)'
               : t.type === 'error'
-                ? 'rgba(239, 68, 68, 0.6)'
-                : 'rgba(0, 210, 255, 0.55)';
+                ? 'rgba(239, 68, 68, 0.55)'
+                : 'rgba(0, 210, 255, 0.5)';
+          const tint =
+            t.type === 'success'
+              ? 'rgba(16, 185, 129, 0.14)'
+              : t.type === 'error'
+                ? 'rgba(239, 68, 68, 0.14)'
+                : 'rgba(0, 210, 255, 0.12)';
           const Icon =
             t.type === 'success' ? CheckCircle2 : t.type === 'error' ? AlertTriangle : Info;
           const iconColor =
@@ -52,25 +63,30 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={t.id}
-              className="nexus-card nexus-popup"
+              className="nexus-card nexus-popup toast-enter"
               style={{
+                pointerEvents: 'auto',
                 padding: '12px 14px',
                 borderColor: border,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 10,
-                background: 'rgba(7, 14, 34, 0.96)',
+                background: `linear-gradient(135deg, ${tint}, var(--glass-bg-strong))`,
+                animation: 'toastSlideIn 260ms var(--ease-out) backwards',
               }}
             >
               <Icon size={18} color={iconColor} style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: '0.86rem', color: '#f1f5f9', flex: 1 }}>{t.message}</span>
+              <span style={{ fontSize: '0.86rem', color: 'var(--text-primary)', flex: 1 }}>
+                {t.message}
+              </span>
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
+                aria-label="Dismiss notification"
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: 'var(--text-muted)',
                   cursor: 'pointer',
                   display: 'flex',
                 }}

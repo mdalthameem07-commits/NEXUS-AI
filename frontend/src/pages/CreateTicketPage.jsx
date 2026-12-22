@@ -225,7 +225,7 @@ export default function CreateTicketPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div>
         <h1 style={{ fontSize: '1.65rem', fontWeight: 700 }}>Create New Ticket</h1>
-        <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginTop: 3 }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginTop: 3 }}>
           Get help with your issue
         </p>
       </div>
@@ -283,7 +283,7 @@ export default function CreateTicketPage() {
                 borderRadius: 10,
                 background: 'rgba(239, 68, 68, 0.14)',
                 border: '1px solid rgba(239, 68, 68, 0.45)',
-                color: '#fca5a5',
+                color: 'var(--accent-red-text)',
                 fontSize: '0.85rem',
               }}
             >
@@ -402,10 +402,10 @@ export default function CreateTicketPage() {
                   }}
                 >
                   <UploadCloud size={26} color="#00d2ff" style={{ marginBottom: 6 }} />
-                  <div style={{ fontSize: '0.85rem', color: '#e2e8f0', fontWeight: 500 }}>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
                     Drag &amp; drop files here
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: '#38bdf8', marginTop: 2 }}>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--accent-cyan-text)', marginTop: 2 }}>
                     or click to browse (PNG, JPG, GIF, WEBP, PDF • max 5 MB)
                   </div>
                   <input
@@ -434,7 +434,7 @@ export default function CreateTicketPage() {
                           justifyContent: 'space-between',
                           padding: '7px 10px',
                           borderRadius: 8,
-                          background: 'rgba(15, 23, 42, 0.85)',
+                          background: 'var(--surface-subtle)',
                           border: '1px solid rgba(56, 189, 248, 0.2)',
                           fontSize: '0.8rem',
                         }}
@@ -448,14 +448,14 @@ export default function CreateTicketPage() {
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {file.name}
                           </span>
-                          <span style={{ color: '#64748b', flexShrink: 0 }}>
+                          <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>
                             ({(file.size / 1024).toFixed(0)} KB)
                           </span>
                         </span>
                         <button
                           type="button"
                           onClick={() => removeFile(idx)}
-                          style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                          style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
                         >
                           <X size={14} />
                         </button>
@@ -473,7 +473,7 @@ export default function CreateTicketPage() {
               alignItems: 'center',
               justifyContent: 'space-between',
               paddingTop: 14,
-              borderTop: '1px solid rgba(56, 189, 248, 0.14)',
+              borderTop: '1px solid var(--border-soft)',
             }}
           >
             <button
@@ -510,7 +510,7 @@ export default function CreateTicketPage() {
           <div style={{ fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 }}>
             Our AI Assistant<br />is here to help!
           </div>
-          <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             Get instant Knowledge Base suggestions or auto-triage tips before submitting.
           </p>
           <button type="button" className="btn-neon" onClick={openAiAssistant}>
@@ -525,7 +525,7 @@ export default function CreateTicketPage() {
                 marginTop: 8,
                 padding: 12,
                 borderRadius: 10,
-                background: 'rgba(6, 12, 30, 0.92)',
+                background: 'var(--surface-subtle)',
                 border: '1px solid rgba(0, 210, 255, 0.35)',
                 textAlign: 'left',
                 fontSize: '0.8rem',
@@ -535,7 +535,7 @@ export default function CreateTicketPage() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#00d2ff', fontWeight: 700 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--accent-cyan-text)', fontWeight: 700 }}>
                   <Sparkles size={14} /> NEXUS AI Live Triage
                 </span>
                 {aiMessages.length > 0 && (
@@ -576,7 +576,7 @@ export default function CreateTicketPage() {
                           m.role === 'user'
                             ? '1px solid rgba(59, 130, 246, 0.3)'
                             : '1px solid rgba(56, 189, 248, 0.16)',
-                        color: '#e2e8f0',
+                        color: 'var(--text-secondary)',
                         fontSize: '0.76rem',
                         lineHeight: 1.4,
                       }}
@@ -588,11 +588,11 @@ export default function CreateTicketPage() {
                     </div>
                   ))}
                   {aiLoading && (
-                    <div style={{ color: '#94a3b8', fontSize: '0.75rem' }}>Thinking...</div>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Thinking...</div>
                   )}
                 </div>
               ) : (
-                <div style={{ color: '#e2e8f0', lineHeight: 1.45 }}>
+                <div style={{ color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                   {aiLoading ? 'Thinking...' : aiChatReply || 'Ask me anything about your issue.'}
                 </div>
               )}
@@ -635,8 +635,8 @@ export default function CreateTicketPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      <div style={{ fontWeight: 600, color: '#e2e8f0' }}>{art.title}</div>
-                      <div style={{ color: '#94a3b8', fontSize: '0.74rem' }}>{art.summary}</div>
+                      <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{art.title}</div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '0.74rem' }}>{art.summary}</div>
                     </div>
                   ))}
                 </div>

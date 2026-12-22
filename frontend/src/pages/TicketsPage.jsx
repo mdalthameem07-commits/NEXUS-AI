@@ -284,7 +284,7 @@ export default function TicketsPage({ mineOnly = false }) {
                     ? 'My Tickets'
                     : 'All System Tickets'}
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginTop: 3 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginTop: 3 }}>
             {showWorkspaceLayout
               ? `Manage and resolve tickets assigned to ${user?.name}`
               : user?.role === 'Employee'
@@ -297,7 +297,7 @@ export default function TicketsPage({ mineOnly = false }) {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {showWorkspaceLayout && (
-            <span className="badge" style={{ background: 'rgba(16,185,129,0.16)', color: '#34d399', border: '1px solid rgba(52,211,153,0.4)' }}>
+            <span className="badge" style={{ background: 'rgba(16,185,129,0.16)', color: 'var(--accent-green-text)', border: '1px solid rgba(52,211,153,0.4)' }}>
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10b981' }} />
               Online
             </span>
@@ -368,9 +368,9 @@ export default function TicketsPage({ mineOnly = false }) {
             </div>
 
             {loading ? (
-              <div style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>Loading assigned queue...</div>
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>Loading assigned queue...</div>
             ) : tickets.length === 0 ? (
-              <div style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>No assigned tickets match this filter.</div>
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>No assigned tickets match this filter.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {tickets.map((t) => {
@@ -394,7 +394,7 @@ export default function TicketsPage({ mineOnly = false }) {
                     >
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ fontWeight: 700, color: '#38bdf8', fontSize: '0.86rem' }}>
+                          <span style={{ fontWeight: 700, color: 'var(--accent-cyan-text)', fontSize: '0.86rem' }}>
                             #{t.ticketNumber}
                           </span>
                           <StatusBadge status={t.status} />
@@ -407,7 +407,7 @@ export default function TicketsPage({ mineOnly = false }) {
                           style={{
                             fontSize: '0.88rem',
                             fontWeight: 600,
-                            color: '#f1f5f9',
+                            color: 'var(--text-primary)',
                             marginTop: 4,
                             textDecoration: 'underline',
                             textDecorationColor: 'rgba(56,189,248,0.35)',
@@ -419,7 +419,7 @@ export default function TicketsPage({ mineOnly = false }) {
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                         <PriorityBadge priority={t.priority} />
-                        <span style={{ fontSize: '0.76rem', color: '#64748b', minWidth: 26, textAlign: 'right' }}>
+                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', minWidth: 26, textAlign: 'right' }}>
                           {formatAge(t.createdAt)}
                         </span>
                       </div>
@@ -442,7 +442,7 @@ export default function TicketsPage({ mineOnly = false }) {
                   <MessageSquarePlus size={15} /> Add Note
                 </button>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8rem', color: '#94a3b8' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 <button
                   type="button"
                   className="btn-outline"
@@ -513,7 +513,7 @@ export default function TicketsPage({ mineOnly = false }) {
         </div>
       ) : (
         /* Admin & Employee Table View */
-        <div className="nexus-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="nexus-card nexus-card-dense" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Filters Toolbar */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
             <form onSubmit={handleSearchSubmit} style={{ position: 'relative', flex: '1 1 240px', maxWidth: 340 }}>
@@ -580,7 +580,7 @@ export default function TicketsPage({ mineOnly = false }) {
           </div>
 
           {/* Tickets Table */}
-          <div style={{ overflowX: 'auto' }}>
+          <div className="nexus-table-wrap" style={{ overflowX: 'auto' }}>
             <table
               style={{
                 width: '100%',
@@ -602,7 +602,7 @@ export default function TicketsPage({ mineOnly = false }) {
                 <col style={{ width: 126 }} />
               </colgroup>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: '#94a3b8', textAlign: 'left' }}>
+                <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: 'var(--text-muted)', textAlign: 'left' }}>
                   <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Ticket #</th>
                   <th style={{ padding: '11px 10px' }}>Title</th>
                   <th style={{ padding: '11px 10px', whiteSpace: 'nowrap' }}>Category</th>
@@ -616,14 +616,16 @@ export default function TicketsPage({ mineOnly = false }) {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr>
-                    <td colSpan={isAdmin ? 9 : 8} style={{ padding: 28, textAlign: 'center', color: '#94a3b8' }}>
-                      Loading tickets...
-                    </td>
-                  </tr>
+                  Array.from({ length: 6 }).map((_, idx) => (
+                    <tr key={`sk-${idx}`} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                      <td colSpan={isAdmin ? 9 : 8} style={{ padding: '10px 10px' }}>
+                        <div className="nexus-skeleton" style={{ height: 22, width: '100%' }} />
+                      </td>
+                    </tr>
+                  ))
                 ) : tickets.length === 0 ? (
                   <tr>
-                    <td colSpan={isAdmin ? 9 : 8} style={{ padding: 28, textAlign: 'center', color: '#94a3b8' }}>
+                    <td colSpan={isAdmin ? 9 : 8} style={{ padding: 28, textAlign: 'center', color: 'var(--text-muted)' }}>
                       No tickets found matching your filters.
                     </td>
                   </tr>
@@ -634,14 +636,14 @@ export default function TicketsPage({ mineOnly = false }) {
                       style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.1)', cursor: 'pointer' }}
                       onClick={() => navigate(`/tickets/${t.ticketNumber}`)}
                     >
-                      <td style={{ padding: '12px 10px', fontWeight: 700, color: '#38bdf8', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '12px 10px', fontWeight: 700, color: 'var(--accent-cyan-text)', whiteSpace: 'nowrap' }}>
                         #{t.ticketNumber}
                       </td>
                       <td
                         style={{
                           padding: '12px 10px',
                           fontWeight: 500,
-                          color: '#f1f5f9',
+                          color: 'var(--text-primary)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -650,7 +652,7 @@ export default function TicketsPage({ mineOnly = false }) {
                       >
                         {t.title}
                       </td>
-                      <td style={{ padding: '12px 10px', color: '#cbd5e1', whiteSpace: 'nowrap' }}>{t.category}</td>
+                      <td style={{ padding: '12px 10px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{t.category}</td>
                       <td style={{ padding: '12px 10px', whiteSpace: 'nowrap' }}>
                         <PriorityBadge priority={t.priority} />
                       </td>
@@ -660,7 +662,7 @@ export default function TicketsPage({ mineOnly = false }) {
                       <td
                         style={{
                           padding: '12px 10px',
-                          color: '#cbd5e1',
+                          color: 'var(--text-secondary)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -689,7 +691,7 @@ export default function TicketsPage({ mineOnly = false }) {
                           </select>
                         </td>
                       )}
-                      <td style={{ padding: '12px 10px', color: '#64748b', whiteSpace: 'nowrap' }}>{formatAge(t.createdAt)}</td>
+                      <td style={{ padding: '12px 10px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{formatAge(t.createdAt)}</td>
                       <td
                         style={{ padding: '12px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}
                         onClick={(e) => e.stopPropagation()}
@@ -724,7 +726,7 @@ export default function TicketsPage({ mineOnly = false }) {
           </div>
 
           {/* Pagination */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.82rem', color: '#94a3b8' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
             <span>
               Showing {tickets.length} of {total.toLocaleString()} ticket(s)
             </span>
@@ -763,12 +765,12 @@ export default function TicketsPage({ mineOnly = false }) {
           onClose={closeToolModal}
         >
           <form onSubmit={handleRemoteAccessProbe} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <p style={{ fontSize: '0.84rem', color: '#94a3b8', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
               Select a managed asset target or enter any hostname/IP and TCP port to execute a live DNS resolution and TCP handshake probe.
             </p>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
                 Preset Target Host
               </label>
               <select
@@ -792,7 +794,7 @@ export default function TicketsPage({ mineOnly = false }) {
 
             <div className="remote-probe-inputs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 120px', gap: 12, alignItems: 'end' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
                   Target Hostname / IP *
                 </label>
                 <input
@@ -805,7 +807,7 @@ export default function TicketsPage({ mineOnly = false }) {
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
                   TCP Port *
                 </label>
                 <input
@@ -841,18 +843,18 @@ export default function TicketsPage({ mineOnly = false }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '0.92rem' }}>
                     {remoteResult.reachable ? (
                       <>
-                        <Wifi size={17} color="#34d399" /> <span style={{ color: '#34d399' }}>Target Reachable</span>
+                        <Wifi size={17} color="#34d399" /> <span style={{ color: 'var(--accent-green-text)' }}>Target Reachable</span>
                       </>
                     ) : (
                       <>
-                        <WifiOff size={17} color="#f87171" /> <span style={{ color: '#f87171' }}>Target Unreachable</span>
+                        <WifiOff size={17} color="#f87171" /> <span style={{ color: 'var(--accent-red-text)' }}>Target Unreachable</span>
                       </>
                     )}
                   </div>
                   <span
                     className="badge"
                     style={{
-                      background: 'rgba(15, 23, 42, 0.7)',
+                      background: 'var(--surface-subtle)',
                       color: remoteResult.reachable ? '#34d399' : '#fca5a5',
                       border: '1px solid rgba(148, 163, 184, 0.25)',
                       fontSize: '0.75rem',
@@ -871,18 +873,18 @@ export default function TicketsPage({ mineOnly = false }) {
                     alignItems: 'baseline',
                   }}
                 >
-                  <span style={{ color: '#94a3b8' }}>Endpoint</span>
-                  <span style={{ color: '#f8fafc', fontWeight: 600, wordBreak: 'break-all' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Endpoint</span>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 600, wordBreak: 'break-all' }}>
                     {remoteResult.host}:{remoteResult.port}
                   </span>
                   {remoteResult.resolvedIp && (
                     <>
-                      <span style={{ color: '#94a3b8' }}>Resolved IP</span>
-                      <span style={{ color: '#cbd5e1' }}>{remoteResult.resolvedIp}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>Resolved IP</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>{remoteResult.resolvedIp}</span>
                     </>
                   )}
-                  <span style={{ color: '#94a3b8' }}>Probe Result</span>
-                  <span style={{ color: '#cbd5e1', lineHeight: 1.4 }}>{remoteResult.reason}</span>
+                  <span style={{ color: 'var(--text-muted)' }}>Probe Result</span>
+                  <span style={{ color: 'var(--text-secondary)', lineHeight: 1.4 }}>{remoteResult.reason}</span>
                 </div>
               </div>
             )}
@@ -898,12 +900,12 @@ export default function TicketsPage({ mineOnly = false }) {
           onClose={closeToolModal}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <p style={{ fontSize: '0.84rem', color: '#94a3b8', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
               Select an asset/device record from the database. All diagnostic checks defined on that asset execute automatically with per-check timeouts.
             </p>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
                 Select Asset / Device
               </label>
               <select
@@ -927,7 +929,7 @@ export default function TicketsPage({ mineOnly = false }) {
                 style={{
                   padding: 14,
                   borderRadius: 11,
-                  background: 'rgba(6, 12, 30, 0.85)',
+                  background: 'var(--surface-subtle)',
                   border: '1px solid rgba(56, 189, 248, 0.2)',
                   display: 'flex',
                   flexDirection: 'column',
@@ -935,14 +937,14 @@ export default function TicketsPage({ mineOnly = false }) {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.82rem', color: '#38bdf8' }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--accent-cyan-text)' }}>
                     Configured Checks on {selectedAsset.assetTag}
                   </span>
                   <span
                     className="badge"
                     style={{
                       background: 'rgba(56, 189, 248, 0.14)',
-                      color: '#cbd5e1',
+                      color: 'var(--text-secondary)',
                       border: '1px solid rgba(56, 189, 248, 0.25)',
                       fontSize: '0.72rem',
                     }}
@@ -958,9 +960,9 @@ export default function TicketsPage({ mineOnly = false }) {
                         padding: '4px 10px',
                         borderRadius: 999,
                         fontSize: '0.74rem',
-                        color: '#cbd5e1',
-                        background: 'rgba(15, 23, 42, 0.85)',
-                        border: '1px solid rgba(56, 189, 248, 0.18)',
+                        color: 'var(--text-secondary)',
+                        background: 'var(--surface-subtle)',
+                        border: '1px solid var(--border-soft)',
                       }}
                     >
                       {lbl}
@@ -990,20 +992,20 @@ export default function TicketsPage({ mineOnly = false }) {
                   }}
                 >
                   <div style={{ padding: '8px 10px', borderRadius: 9, background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(52, 211, 153, 0.3)', textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Passed</div>
-                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#34d399' }}>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Passed</div>
+                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--accent-green-text)' }}>
                       {diagReport.summary.passed}/{diagReport.summary.total}
                     </div>
                   </div>
                   <div style={{ padding: '8px 10px', borderRadius: 9, background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(248, 113, 113, 0.3)', textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Failed</div>
-                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#f87171' }}>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Failed</div>
+                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--accent-red-text)' }}>
                       {diagReport.summary.failed}
                     </div>
                   </div>
                   <div style={{ padding: '8px 10px', borderRadius: 9, background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(251, 191, 36, 0.3)', textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Timed Out</div>
-                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#fbbf24' }}>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Timed Out</div>
+                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>
                       {diagReport.summary.timedOut}
                     </div>
                   </div>
@@ -1018,7 +1020,7 @@ export default function TicketsPage({ mineOnly = false }) {
                       style={{
                         padding: '11px 14px',
                         borderRadius: 10,
-                        background: 'rgba(15, 23, 42, 0.85)',
+                        background: 'var(--surface-subtle)',
                         border: `1px solid ${color}45`,
                         display: 'flex',
                         alignItems: 'center',
@@ -1027,8 +1029,8 @@ export default function TicketsPage({ mineOnly = false }) {
                       }}
                     >
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#f8fafc' }}>{chk.label}</div>
-                        <div style={{ color: '#94a3b8', fontSize: '0.77rem', marginTop: 3, lineHeight: 1.4 }}>{chk.detail}</div>
+                        <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)' }}>{chk.label}</div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '0.77rem', marginTop: 3, lineHeight: 1.4 }}>{chk.detail}</div>
                       </div>
                       <span
                         className="badge"
@@ -1064,7 +1066,7 @@ export default function TicketsPage({ mineOnly = false }) {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {toolLogs.length === 0 ? (
-              <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: 0 }}>No diagnostic runs logged yet.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>No diagnostic runs logged yet.</p>
             ) : (
               toolLogs.map((l) => (
                 <div
@@ -1072,8 +1074,8 @@ export default function TicketsPage({ mineOnly = false }) {
                   style={{
                     padding: '11px 13px',
                     borderRadius: 10,
-                    background: 'rgba(6, 12, 30, 0.85)',
-                    border: '1px solid rgba(56, 189, 248, 0.16)',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--border-soft)',
                     fontSize: '0.8rem',
                     display: 'flex',
                     alignItems: 'center',
@@ -1082,15 +1084,15 @@ export default function TicketsPage({ mineOnly = false }) {
                   }}
                 >
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 600, color: '#38bdf8' }}>{l.tool} • {l.target}</div>
-                    <div style={{ color: '#94a3b8', marginTop: 3, lineHeight: 1.4 }}>{l.detail}</div>
+                    <div style={{ fontWeight: 600, color: 'var(--accent-cyan-text)' }}>{l.tool} • {l.target}</div>
+                    <div style={{ color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.4 }}>{l.detail}</div>
                   </div>
                   <span
                     className="badge"
                     style={{
                       flexShrink: 0,
-                      background: 'rgba(15, 23, 42, 0.85)',
-                      color: '#e2e8f0',
+                      background: 'var(--surface-subtle)',
+                      color: 'var(--text-secondary)',
                       border: '1px solid rgba(148, 163, 184, 0.25)',
                       fontSize: '0.72rem',
                     }}
@@ -1181,7 +1183,7 @@ function ToolModal({ title, icon, onClose, children }) {
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          background: 'rgba(8, 15, 36, 0.98)',
+          background: 'var(--surface-subtle)',
           border: '1px solid rgba(56, 189, 248, 0.38)',
           boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 210, 255, 0.14)',
         }}
@@ -1193,7 +1195,7 @@ function ToolModal({ title, icon, onClose, children }) {
             justifyContent: 'space-between',
             gap: 12,
             padding: '18px 24px 14px',
-            borderBottom: '1px solid rgba(56, 189, 248, 0.16)',
+            borderBottom: '1px solid var(--border-soft)',
             flexShrink: 0,
           }}
         >
@@ -1206,7 +1208,7 @@ function ToolModal({ title, icon, onClose, children }) {
             onClick={onClose}
             aria-label="Close modal"
             style={{
-              background: 'rgba(15, 23, 42, 0.75)',
+              background: 'var(--surface-subtle)',
               border: '1px solid rgba(148, 163, 184, 0.25)',
               borderRadius: 8,
               width: 30,
@@ -1214,7 +1216,7 @@ function ToolModal({ title, icon, onClose, children }) {
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#94a3b8',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
               flexShrink: 0,
             }}

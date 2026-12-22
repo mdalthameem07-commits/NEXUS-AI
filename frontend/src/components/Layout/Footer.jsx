@@ -1,50 +1,49 @@
 /**
- * Persistent cyberpunk footer ticker bar rendered across authenticated AppShell and auth pages.
+ * Persistent glass footer ticker strip with slow horizontal marquee.
  */
 import React from 'react';
 import { Shield, Cpu, Zap, ShieldCheck } from 'lucide-react';
 
+function MarqueeItems() {
+  return (
+    <>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+        <Cpu size={14} color="var(--accent-cyan-text)" />
+        AI-Powered Support
+      </span>
+      <span style={{ color: 'var(--border-subtle)' }}>•</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+        <Zap size={14} color="var(--accent-blue-text)" />
+        Real-Time Monitoring
+      </span>
+      <span style={{ color: 'var(--border-subtle)' }}>•</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+        <ShieldCheck size={14} color="var(--accent-green-text)" />
+        Enterprise Ready
+      </span>
+      <span style={{ color: 'var(--border-subtle)' }}>•</span>
+    </>
+  );
+}
+
 export default function Footer() {
   return (
-    <footer
-      style={{
-        borderTop: '1px solid rgba(56, 189, 248, 0.22)',
-        background: 'linear-gradient(90deg, rgba(4, 9, 24, 0.96) 0%, rgba(9, 22, 52, 0.94) 50%, rgba(4, 9, 24, 0.96) 100%)',
-        padding: '12px 24px',
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 14,
-        fontSize: '0.78rem',
-        color: '#94a3b8',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+    <footer className="app-footer">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexShrink: 0 }}>
         <Shield size={15} color="#00d2ff" />
         <span>
-          <strong style={{ color: '#e2e8f0' }}>
+          <strong style={{ color: 'var(--text-primary)' }}>
             NEXUS <span style={{ color: '#00d2ff' }}>AI</span>
           </strong>{' '}
-          - Empowering Your IT Infrastructure
+          — Empowering Your IT Infrastructure
         </span>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
-          <Cpu size={14} color="#38bdf8" />
-          AI-Powered Support
-        </span>
-        <span style={{ color: 'rgba(56, 189, 248, 0.35)' }}>|</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
-          <Zap size={14} color="#00d2ff" />
-          Real-Time Monitoring
-        </span>
-        <span style={{ color: 'rgba(56, 189, 248, 0.35)' }}>|</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
-          <ShieldCheck size={14} color="#34d399" />
-          Enterprise Ready
-        </span>
+      <div className="footer-marquee-viewport" aria-label="Platform capabilities">
+        <div className="footer-marquee-track">
+          <MarqueeItems />
+          <MarqueeItems />
+        </div>
       </div>
     </footer>
   );

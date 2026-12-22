@@ -44,6 +44,19 @@ import {
 } from '../components/Common/Charts';
 import { StatusBadge, PriorityBadge } from '../components/Common/StatusBadge';
 import { useToast } from '../components/Common/Toast';
+import { useCountUp } from '../hooks/useCountUp';
+
+function KpiNumber({ raw, suffix = '', decimals = 0, loading }) {
+  const animated = useCountUp(loading ? 0 : raw, 900, !loading);
+  if (loading) {
+    return <div className="nexus-skeleton" style={{ width: 78, height: 26, marginTop: 4 }} />;
+  }
+  const formatted =
+    decimals > 0
+      ? Number(animated).toFixed(decimals)
+      : Number(animated || 0).toLocaleString();
+  return <>{formatted}{suffix}</>;
+}
 
 function getTimeGreeting(date = new Date()) {
   const hr = date.getHours();
@@ -312,6 +325,9 @@ export default function DashboardPage() {
   const kpiCards = [
     {
       label: kpiLabels.total,
+      raw: kpis.totalTickets,
+      suffix: '',
+      decimals: 0,
       value: kpis.totalTickets.toLocaleString(),
       trend: kpis.trends.totalPct,
       icon: Ticket,
@@ -320,6 +336,9 @@ export default function DashboardPage() {
     },
     {
       label: kpiLabels.open,
+      raw: kpis.openTickets,
+      suffix: '',
+      decimals: 0,
       value: kpis.openTickets.toLocaleString(),
       trend: kpis.trends.openPct,
       icon: Clock,
@@ -328,6 +347,9 @@ export default function DashboardPage() {
     },
     {
       label: kpiLabels.resolved,
+      raw: kpis.resolvedTickets,
+      suffix: '',
+      decimals: 0,
       value: kpis.resolvedTickets.toLocaleString(),
       trend: kpis.trends.resolvedPct,
       icon: CheckCircle2,
@@ -336,6 +358,9 @@ export default function DashboardPage() {
     },
     {
       label: kpiLabels.avg,
+      raw: kpis.avgResolutionHours,
+      suffix: ' hrs',
+      decimals: 1,
       value: `${kpis.avgResolutionHours} hrs`,
       trend: kpis.trends.avgResolutionPct,
       icon: Zap,
@@ -424,9 +449,9 @@ export default function DashboardPage() {
             <h1 style={{ fontSize: 'clamp(1.35rem, 2.5vw, 1.85rem)', fontWeight: 800, letterSpacing: '0.02em' }}>
               {greetingText}, {firstName}! <span role="img" aria-label="wave">👋</span>
             </h1>
-            <p style={{ color: '#cbd5e1', fontSize: '0.9rem', marginTop: 4 }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: 4 }}>
               Welcome to <strong style={{ color: '#00d2ff' }}>NEXUS AI</strong> Command Center •{' '}
-              <span style={{ color: '#94a3b8' }}>
+              <span style={{ color: 'var(--text-muted)' }}>
                 {isAdmin
                   ? 'Full System Administration'
                   : isTechnician
@@ -457,7 +482,7 @@ export default function DashboardPage() {
                 style={{
                   appearance: 'none',
                   WebkitAppearance: 'none',
-                  background: 'rgba(6, 15, 40, 0.72)',
+                  background: 'var(--surface-subtle)',
                   backdropFilter: 'blur(12px)',
                   border: '1px solid rgba(56, 189, 248, 0.42)',
                   borderRadius: 999,
@@ -470,9 +495,9 @@ export default function DashboardPage() {
                   boxShadow: '0 0 18px rgba(0, 210, 255, 0.16), inset 0 1px 0 rgba(125, 211, 252, 0.15)',
                 }}
               >
-                <option value="all" style={{ background: '#07112b', color: '#f1f5f9' }}>All Time</option>
-                <option value="30d" style={{ background: '#07112b', color: '#f1f5f9' }}>Last 30 Days</option>
-                <option value="7d" style={{ background: '#07112b', color: '#f1f5f9' }}>Last 7 Days</option>
+                <option value="all" style={{ background: '#07112b', color: 'var(--text-primary)' }}>All Time</option>
+                <option value="30d" style={{ background: '#07112b', color: 'var(--text-primary)' }}>Last 30 Days</option>
+                <option value="7d" style={{ background: '#07112b', color: 'var(--text-primary)' }}>Last 7 Days</option>
               </select>
               <ChevronDown
                 size={14}
@@ -489,13 +514,13 @@ export default function DashboardPage() {
                 borderLeft: '1px solid rgba(56, 189, 248, 0.22)',
               }}
             >
-              <div style={{ fontSize: '0.74rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <Calendar size={12} color="#38bdf8" /> {formattedDate}
               </div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f8fafc', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                 {formattedTime}
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#7dd3fc', fontWeight: 600 }}>{tzShort}</div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--accent-cyan-text)', fontWeight: 600 }}>{tzShort}</div>
             </div>
           </div>
         </div>
@@ -504,8 +529,8 @@ export default function DashboardPage() {
       {/* ================================================================== */}
       {/* TOP ROW: 4 KPI METRIC CARDS WITH MINI TREND SPARKLINES             */}
       {/* ================================================================== */}
-      <div className="grid-4">
-        {kpiCards.map((card) => {
+      <div className="grid-4 stagger-in">
+        {kpiCards.map((card, idx) => {
           const Icon = card.icon;
           const isPositive = card.trend >= 0;
           const TrendIcon = isPositive ? TrendingUp : TrendingDown;
@@ -518,9 +543,10 @@ export default function DashboardPage() {
               key={card.label}
               className="nexus-card nexus-card-hover"
               style={{
+                '--i': idx,
                 padding: '15px 16px',
-                borderColor: `${card.color}55`,
-                boxShadow: `0 0 24px ${card.color}1c`,
+                borderColor: `${card.color}44`,
+                boxShadow: `var(--glass-shadow), inset 0 1px 0 var(--glass-highlight), 0 0 22px ${card.color}18`,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -546,11 +572,11 @@ export default function DashboardPage() {
                   <Icon size={21} />
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500, whiteSpace: 'nowrap' }}>
                     {card.label}
                   </div>
                   <div style={{ fontSize: '1.52rem', fontWeight: 800, marginTop: 2, whiteSpace: 'nowrap' }}>
-                    {loading ? '—' : card.value}
+                    <KpiNumber raw={card.raw} suffix={card.suffix} decimals={card.decimals} loading={loading} />
                   </div>
                 </div>
               </div>
@@ -617,7 +643,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 16, fontSize: '0.76rem', color: '#cbd5e1', marginBottom: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 16, fontSize: '0.76rem', color: 'var(--text-secondary)', marginBottom: 4 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#00d2ff' }} />
               Created
@@ -632,6 +658,7 @@ export default function DashboardPage() {
             data={data?.trendSeries || []}
             width={isEmployee ? 980 : 560}
             height={isEmployee ? 225 : 195}
+            replayKey={`${range}-${chartTab}`}
           />
         </div>
 
@@ -651,16 +678,35 @@ export default function DashboardPage() {
             <h2 style={{ fontSize: '1.02rem', fontWeight: 700 }}>SLA Performance</h2>
           </div>
 
-          <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '10px 0' }}>
-            <CircularGauge value={slaPct} max={100} color="#00d2ff" size={148} />
-            <div style={{ position: 'absolute', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.55rem', fontWeight: 800, color: '#ffffff' }}>{slaPct}%</div>
+          <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '14px 0', padding: '6px 0' }}>
+            <CircularGauge value={slaPct} max={100} color="#00d2ff" size={168} />
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                padding: '22px 24px',
+                gap: 6,
+                pointerEvents: 'none',
+              }}
+            >
+              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1 }}>
+                {slaPct}%
+              </div>
               <div
                 style={{
-                  fontSize: '0.74rem',
+                  fontSize: '0.72rem',
                   fontWeight: 600,
-                  color: slaOnTrack ? '#34d399' : '#fbbf24',
-                  marginTop: 2,
+                  color: slaOnTrack ? 'var(--accent-green-text)' : 'var(--accent-amber-text)',
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  background: slaOnTrack ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)',
+                  border: slaOnTrack ? '1px solid rgba(52, 211, 153, 0.32)' : '1px solid rgba(251, 191, 36, 0.32)',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {slaOnTrack ? '✓ On Track' : 'Needs Focus'}
@@ -669,7 +715,7 @@ export default function DashboardPage() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Target ≥ 95%</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Target ≥ 95%</span>
             {/* Decorative Signal Bars */}
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4 }}>
               {[10, 14, 18, 24, 30].map((h, i) => (
@@ -721,7 +767,7 @@ export default function DashboardPage() {
                 className="badge"
                 style={{
                   background: 'rgba(16, 185, 129, 0.16)',
-                  color: '#34d399',
+                  color: 'var(--accent-green-text)',
                   border: '1px solid rgba(52, 211, 153, 0.4)',
                   fontSize: '0.7rem',
                 }}
@@ -740,10 +786,10 @@ export default function DashboardPage() {
                 flex: 1,
                 padding: '10px 12px',
                 borderRadius: 12,
-                background: 'rgba(6, 14, 36, 0.9)',
+                background: 'var(--surface-subtle)',
                 border: '1px solid rgba(56, 189, 248, 0.28)',
                 fontSize: '0.8rem',
-                color: '#e2e8f0',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.45,
                 maxHeight: 170,
                 overflowY: 'auto',
@@ -798,7 +844,7 @@ export default function DashboardPage() {
                 </button>
               )}
               {data?.aiInsights?.message && (
-                <div style={{ fontSize: '0.72rem', color: '#38bdf8', marginTop: 5 }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--accent-cyan-text)', marginTop: 5 }}>
                   AI Insight: {data.aiInsights.message}
                 </div>
               )}
@@ -867,7 +913,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => navigate('/analytics')}
-              style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--accent-cyan-text)', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}
             >
               View Details &rarr;
             </button>
@@ -885,7 +931,7 @@ export default function DashboardPage() {
                       <span style={{ fontSize: '0.82rem', fontWeight: 800 }}>{dept.pct}%</span>
                     </div>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#cbd5e1', fontWeight: 500 }}>{dept.name}</div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 500 }}>{dept.name}</div>
                 </div>
               );
             })}
@@ -900,7 +946,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => navigate(isEmployee ? '/my-tickets' : '/tickets')}
-              style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--accent-cyan-text)', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}
             >
               View All &rarr;
             </button>
@@ -908,7 +954,7 @@ export default function DashboardPage() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {recentTickets.length === 0 ? (
-              <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>No recent ticket activity yet.</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>No recent ticket activity yet.</div>
             ) : (
               recentTickets.slice(0, 4).map((t, idx) => {
                 const badgeColors = ['#00d2ff', '#f59e0b', '#8b5cf6', '#38bdf8'];
@@ -924,7 +970,7 @@ export default function DashboardPage() {
                       gap: 10,
                       padding: '6px 8px',
                       borderRadius: 9,
-                      background: 'rgba(6, 12, 30, 0.72)',
+                      background: 'var(--surface-subtle)',
                       cursor: 'pointer',
                     }}
                   >
@@ -948,7 +994,7 @@ export default function DashboardPage() {
                       <span
                         style={{
                           fontSize: '0.79rem',
-                          color: '#e2e8f0',
+                          color: 'var(--text-secondary)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -957,7 +1003,7 @@ export default function DashboardPage() {
                         #{t.ticketNumber}: {t.title}
                       </span>
                     </div>
-                    <span style={{ fontSize: '0.7rem', color: '#64748b', flexShrink: 0 }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', flexShrink: 0 }}>
                       {formatRelativeShort(t.updatedAt || t.createdAt)}
                     </span>
                   </div>
@@ -1005,10 +1051,10 @@ export default function DashboardPage() {
                 { label: 'Network', value: systemHealthy ? '99.9%' : 'Checking' },
               ].map((row) => (
                 <div key={row.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#cbd5e1' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--text-secondary)' }}>
                     <ShieldCheck size={12} color="#34d399" /> {row.label}
                   </span>
-                  <strong style={{ color: '#f8fafc' }}>{row.value}</strong>
+                  <strong style={{ color: 'var(--text-primary)' }}>{row.value}</strong>
                 </div>
               ))}
             </div>
@@ -1034,7 +1080,7 @@ export default function DashboardPage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
               <div>
                 <h2 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Recent System Tickets &amp; Task Assignment</h2>
-                <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 2 }}>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 2 }}>
                   Assign or reassign tickets directly to Technicians
                 </p>
               </div>
@@ -1046,7 +1092,7 @@ export default function DashboardPage() {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: '#94a3b8', textAlign: 'left' }}>
+                  <tr style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.2)', color: 'var(--text-muted)', textAlign: 'left' }}>
                     <th style={{ padding: '9px 8px' }}>Ticket #</th>
                     <th style={{ padding: '9px 8px' }}>Issue Title</th>
                     <th style={{ padding: '9px 8px' }}>Priority</th>
@@ -1058,7 +1104,7 @@ export default function DashboardPage() {
                   {recentTickets.map((t) => (
                     <tr key={t._id} style={{ borderBottom: '1px solid rgba(56, 189, 248, 0.1)' }}>
                       <td
-                        style={{ padding: '10px 8px', fontWeight: 700, color: '#38bdf8', cursor: 'pointer' }}
+                        style={{ padding: '10px 8px', fontWeight: 700, color: 'var(--accent-cyan-text)', cursor: 'pointer' }}
                         onClick={() => navigate(`/tickets/${t.ticketNumber}`)}
                       >
                         #{t.ticketNumber}
@@ -1121,7 +1167,7 @@ export default function DashboardPage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
               <div>
                 <h2 style={{ fontSize: '1.05rem', fontWeight: 700 }}>My Assigned Tasks</h2>
-                <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 2 }}>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 2 }}>
                   Only tickets assigned to {user?.name} are shown here
                 </p>
               </div>
@@ -1131,7 +1177,7 @@ export default function DashboardPage() {
             </div>
 
             {recentTickets.length === 0 ? (
-              <div style={{ padding: 20, textAlign: 'center', color: '#94a3b8', fontSize: '0.88rem' }}>
+              <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
                 No tickets are currently assigned to you.
               </div>
             ) : (
@@ -1142,8 +1188,8 @@ export default function DashboardPage() {
                     style={{
                       padding: '11px 14px',
                       borderRadius: 11,
-                      background: 'rgba(6, 12, 30, 0.82)',
-                      border: '1px solid rgba(56, 189, 248, 0.18)',
+                      background: 'var(--surface-subtle)',
+                      border: '1px solid var(--border-soft)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -1153,7 +1199,7 @@ export default function DashboardPage() {
                   >
                     <div style={{ minWidth: 0, flex: 1, cursor: 'pointer' }} onClick={() => navigate(`/tickets/${t.ticketNumber}`)}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontWeight: 700, color: '#38bdf8', fontSize: '0.85rem' }}>#{t.ticketNumber}</span>
+                        <span style={{ fontWeight: 700, color: 'var(--accent-cyan-text)', fontSize: '0.85rem' }}>#{t.ticketNumber}</span>
                         <StatusBadge status={t.status} />
                         <PriorityBadge priority={t.priority} />
                       </div>
@@ -1197,7 +1243,7 @@ export default function DashboardPage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
               <div>
                 <h2 style={{ fontSize: '1.05rem', fontWeight: 700 }}>My Submitted Tickets</h2>
-                <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 2 }}>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 2 }}>
                   Track status and IT responses for tickets you created
                 </p>
               </div>
@@ -1208,7 +1254,7 @@ export default function DashboardPage() {
 
             {recentTickets.length === 0 ? (
               <div style={{ padding: 24, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-                <p style={{ color: '#94a3b8', fontSize: '0.88rem' }}>You haven&apos;t created any support tickets yet.</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>You haven&apos;t created any support tickets yet.</p>
                 <button type="button" className="btn-neon" onClick={() => navigate('/tickets/new')}>
                   <PlusCircle size={16} /> Create Your First Ticket
                 </button>
@@ -1222,8 +1268,8 @@ export default function DashboardPage() {
                     style={{
                       padding: '11px 14px',
                       borderRadius: 11,
-                      background: 'rgba(6, 12, 30, 0.82)',
-                      border: '1px solid rgba(56, 189, 248, 0.18)',
+                      background: 'var(--surface-subtle)',
+                      border: '1px solid var(--border-soft)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -1233,7 +1279,7 @@ export default function DashboardPage() {
                   >
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontWeight: 700, color: '#38bdf8', fontSize: '0.85rem' }}>#{t.ticketNumber}</span>
+                        <span style={{ fontWeight: 700, color: 'var(--accent-cyan-text)', fontSize: '0.85rem' }}>#{t.ticketNumber}</span>
                         <StatusBadge status={t.status} />
                         <PriorityBadge priority={t.priority} />
                       </div>
