@@ -148,12 +148,12 @@ export default function Sidebar({ mobileOpen, onClose }) {
         {/* Header */}
         <div
           style={{
-            padding: isEffectiveCollapsed ? '16px 12px 10px' : '16px 16px 14px',
+            padding: isEffectiveCollapsed ? '14px 12px 8px' : '12px 14px 10px',
             display: 'flex',
             flexDirection: isEffectiveCollapsed ? 'column' : 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: isEffectiveCollapsed ? 10 : 8,
+            gap: isEffectiveCollapsed ? 8 : 8,
           }}
         >
           <Link
@@ -237,7 +237,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
         </div>
 
         {/* Create Ticket CTA Button */}
-        <div style={{ padding: isEffectiveCollapsed ? '4px 16px 12px' : '2px 16px 14px' }}>
+        <div style={{ padding: isEffectiveCollapsed ? '4px 14px 10px' : '2px 14px 10px' }}>
           <Link
             to="/tickets/new"
             onClick={onClose}
@@ -250,12 +250,12 @@ export default function Sidebar({ mobileOpen, onClose }) {
               justifyContent: 'center',
               gap: 8,
               width: isEffectiveCollapsed ? 42 : '100%',
-              height: 42,
+              height: 38,
               margin: isEffectiveCollapsed ? '0 auto' : 0,
               borderRadius: 11,
               background: 'linear-gradient(90deg, #00d2ff 0%, #2563eb 100%)',
               color: '#ffffff',
-              fontSize: '0.88rem',
+              fontSize: '0.86rem',
               fontWeight: 700,
               boxShadow: '0 4px 20px rgba(0, 180, 255, 0.35)',
               transition: 'transform 0.15s ease, box-shadow 0.2s ease',
@@ -271,10 +271,10 @@ export default function Sidebar({ mobileOpen, onClose }) {
           ref={navRef}
           className="sidebar-nav-container"
           style={{
-            padding: isEffectiveCollapsed ? '4px 12px' : '4px 14px',
+            padding: isEffectiveCollapsed ? '4px 10px' : '2px 12px',
             display: 'flex',
             flexDirection: 'column',
-            gap: isEffectiveCollapsed ? 6 : 14,
+            gap: isEffectiveCollapsed ? 4 : 9,
           }}
         >
           <div
@@ -287,15 +287,15 @@ export default function Sidebar({ mobileOpen, onClose }) {
             }}
           />
           {sections.map((section) => (
-            <div key={section.heading} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div key={section.heading} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {!isEffectiveCollapsed && (
                 <div
                   style={{
-                    fontSize: '0.66rem',
+                    fontSize: '0.63rem',
                     fontWeight: 700,
                     letterSpacing: '0.09em',
                     color: 'var(--text-muted)',
-                    padding: '2px 10px 4px',
+                    padding: '2px 10px 2px',
                     textTransform: 'uppercase',
                   }}
                 >
@@ -339,9 +339,9 @@ export default function Sidebar({ mobileOpen, onClose }) {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: 10,
-                        padding: '9px 12px',
-                        borderRadius: 11,
-                        fontSize: '0.86rem',
+                        padding: '7px 11px',
+                        borderRadius: 10,
+                        fontSize: '0.84rem',
                         fontWeight: active ? 600 : 500,
                         color: active ? 'var(--text-primary)' : 'var(--text-muted)',
                         background: active ? 'rgba(14, 165, 233, 0.13)' : 'transparent',
@@ -388,11 +388,11 @@ export default function Sidebar({ mobileOpen, onClose }) {
       {/* Bottom Cards: Ask Nexus AI + User Profile */}
       <div
         style={{
-          padding: isEffectiveCollapsed ? '14px 12px 20px' : '12px 14px 16px',
+          padding: isEffectiveCollapsed ? '10px 10px 14px' : '8px 12px 12px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: isEffectiveCollapsed ? 'center' : 'stretch',
-          gap: 10,
+          gap: 8,
         }}
       >
         {!isEffectiveCollapsed && (
@@ -401,13 +401,13 @@ export default function Sidebar({ mobileOpen, onClose }) {
             onClick={onClose}
             className="sidebar-card-link nexus-gradient-border"
             style={{
-              padding: '12px 14px',
-              borderRadius: 13,
+              padding: '9px 12px',
+              borderRadius: 12,
               background: 'var(--glass-bg)',
               border: '1px solid var(--glass-border)',
               display: 'flex',
               alignItems: 'center',
-              gap: 12,
+              gap: 10,
             }}
           >
             <FourPointStarIcon />
@@ -439,13 +439,13 @@ export default function Sidebar({ mobileOpen, onClose }) {
                   boxShadow: 'inset 0 1px 0 var(--glass-highlight)',
                 }
               : {
-                  padding: '10px 12px',
-                  borderRadius: 13,
+                  padding: '8px 11px',
+                  borderRadius: 12,
                   border: '1px solid var(--glass-border)',
                   background: 'var(--glass-bg)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 11,
+                  gap: 10,
                 }
           }
         >
