@@ -12,18 +12,50 @@ let dbInstance = null;
  * Connects to MongoDB if not already connected and ensures core indexes exist.
  * @returns {Promise<import('mongodb').Db>}
  */
-export async function connectDB() {
+export async function connectDB({ retries = 3, delayMs = 2000 } = {}) {
   if (dbInstance) {
     return dbInstance;
   }
 
-  client = new MongoClient(env.mongodbUri, {
-    maxPoolSize: 20,
-    serverSelectionTimeoutMS: 5000,
-  });
+  let lastErr = null;
+  for (let attempt = 1; attempt <= retries; attempt += 1) {
+    try {
+      client = new MongoClient(env.mongodbUri, {
+        maxPoolSize: 20,
+        minPoolSize: 1,
+        serverSelectionTimeoutMS: 15000,
+        connectTimeoutMS: 15000,
+        socketTimeoutMS: 45000,
+        heartbeatFrequencyMS: 10000,
+        retryReads: true,
+        retryWrites: true,
+      });
 
-  await client.connect();
-  dbInstance = client.db(env.mongodbDbName);
+      await client.connect();
+      client.on('error', (poolErr) => {
+        console.error('[MongoDB] Client error:', poolErr.message);
+      });
+      dbInstance = client.db(env.mongodbDbName);
+      lastErr = null;
+      break;
+    } catch (err) {
+      lastErr = err;
+      if (client) {
+        await client.close().catch(() => {});
+        client = null;
+      }
+      if (attempt < retries) {
+        console.warn(
+          `[MongoDB] Connection attempt ${attempt}/${retries} failed (${err.message}). Retrying in ${delayMs}ms...`
+        );
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+    }
+  }
+
+  if (lastErr) {
+    throw lastErr;
+  }
 
   // Create indexes idempotently for fast lookups and unique constraints
   await Promise.all([

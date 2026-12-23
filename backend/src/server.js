@@ -22,6 +22,17 @@ async function bootstrap() {
       startPowerBITimer();
     });
 
+    // Prevent premature keep-alive socket resets behind Vite dev proxy / Render
+    server.keepAliveTimeout = 65000;
+    server.headersTimeout = 66000;
+
+    process.on('unhandledRejection', (reason) => {
+      console.error('[Server] Unhandled promise rejection:', reason);
+    });
+    process.on('uncaughtException', (err) => {
+      console.error('[Server] Uncaught exception:', err);
+    });
+
     const shutdown = async () => {
       console.log('\n[Server] Shutting down gracefully...');
       stopPowerBITimer();

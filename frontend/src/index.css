@@ -1157,7 +1157,9 @@ section {
 }
 
 .robot-float-hero {
+  animation: robotFloatHero 5.2s ease-in-out infinite;
   filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.42)) drop-shadow(0 0 22px rgba(0, 210, 255, 0.32));
+  will-change: transform;
 }
 
 .robot-float-avatar {

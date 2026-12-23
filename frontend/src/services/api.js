@@ -59,15 +59,32 @@ export async function apiRequest(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(buildApiUrl(path), {
-    ...options,
-    headers,
-  });
+  const url = buildApiUrl(path);
+  const retryDelays = [800, 1500, 2500];
+  let response;
+  let contentType = '';
+  let data = null;
 
-  const contentType = response.headers.get('content-type') || '';
-  const data = contentType.includes('application/json')
-    ? await response.json().catch(() => ({}))
-    : null;
+  for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    response = await fetch(url, {
+      ...options,
+      headers,
+    });
+
+    contentType = response.headers.get('content-type') || '';
+    data = contentType.includes('application/json')
+      ? await response.json().catch(() => ({}))
+      : null;
+
+    // Retry cleanly while the dev proxy reports the backend is restarting/starting up
+    // (the request never reached Express, so even POST /api/auth/login is safe to retry)
+    const shouldRetry =
+      response.status === 503 && data?.retryable && attempt < retryDelays.length;
+    if (!shouldRetry) {
+      break;
+    }
+    await new Promise((r) => setTimeout(r, retryDelays[attempt]));
+  }
 
   if (!response.ok) {
     const message = data?.error || `Request failed with status ${response.status}`;
