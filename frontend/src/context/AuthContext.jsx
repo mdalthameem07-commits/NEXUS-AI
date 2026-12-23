@@ -52,6 +52,16 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const loginWithGoogle = useCallback(async (credential, remember = false) => {
+    const data = await apiRequest('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    });
+    setStoredToken(data.token, remember);
+    setUser(data.user);
+    return data;
+  }, []);
+
   const register = async ({ name, email, password, departmentId }) => {
     const data = await apiRequest('/api/auth/register', {
       method: 'POST',
@@ -88,6 +98,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         login,
+        loginWithGoogle,
         register,
         logout,
         refreshUser,

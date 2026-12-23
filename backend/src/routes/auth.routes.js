@@ -3,7 +3,10 @@
  * current-user profile lookup, and seeded-account listing for the role switcher.
  */
 import express from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
+import { OAuth2Client } from 'google-auth-library';
+import env from '../config/env.js';
 import { getDB } from '../config/db.js';
 import { authenticate, signToken } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
@@ -138,6 +141,96 @@ router.post('/login', loginRateLimiter, async (req, res, next) => {
     const token = signToken(user);
     const formattedUser = await formatUserResponse(db, user);
     res.json({ token, user: formattedUser });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/auth/google
+ * Verifies a Google Identity Services ID token cryptographically on the server.
+ * Existing Active users keep their role; brand-new emails auto-register as Employee.
+ */
+router.post('/google', loginRateLimiter, async (req, res, next) => {
+  try {
+    if (!env.googleClientId) {
+      return res.status(503).json({
+        error: 'Google Sign-In is not configured. Set GOOGLE_CLIENT_ID in backend/.env.',
+      });
+    }
+
+    const { credential } = req.body || {};
+    if (!credential || typeof credential !== 'string') {
+      return res.status(400).json({ error: 'Missing Google ID token credential.' });
+    }
+
+    const googleClient = new OAuth2Client(env.googleClientId);
+    let payload;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: env.googleClientId,
+      });
+      payload = ticket.getPayload();
+    } catch {
+      return res.status(401).json({ error: 'Invalid or expired Google sign-in token.' });
+    }
+
+    const email = String(payload?.email || '').trim().toLowerCase();
+    if (!email || !payload?.email_verified) {
+      return res.status(401).json({ error: 'Google account email must be verified.' });
+    }
+
+    const db = getDB();
+    let user = await db.collection('users').findOne({ email });
+    let isNewUser = false;
+
+    if (user) {
+      if (user.status !== 'Active') {
+        return res.status(403).json({ error: 'Your account is inactive. Contact an administrator.' });
+      }
+    } else {
+      const defaultDept =
+        (await db.collection('departments').findOne({ name: 'IT Support' })) ||
+        (await db.collection('departments').findOne({}, { sort: { name: 1 } }));
+      if (!defaultDept) {
+        return res.status(400).json({ error: 'No departments exist. Run seed script first.' });
+      }
+
+      const now = new Date();
+      const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+      const displayName =
+        String(payload?.name || '').trim() ||
+        email.split('@')[0].replace(/[._-]+/g, ' ').trim();
+
+      const newUserDoc = {
+        name: displayName,
+        email,
+        passwordHash: randomPasswordHash,
+        role: 'Employee',
+        departmentId: defaultDept._id,
+        status: 'Active',
+        authProvider: 'google',
+        tokenVersion: 0,
+        isSeeded: false,
+        notifications: {
+          emailOnReply: true,
+          statusChanges: true,
+          ticketAssigned: true,
+          weeklyDigest: false,
+        },
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const insertResult = await db.collection('users').insertOne(newUserDoc);
+      user = { ...newUserDoc, _id: insertResult.insertedId };
+      isNewUser = true;
+    }
+
+    const token = signToken(user);
+    const formattedUser = await formatUserResponse(db, user);
+    res.status(isNewUser ? 201 : 200).json({ token, user: formattedUser, isNewUser });
   } catch (err) {
     next(err);
   }

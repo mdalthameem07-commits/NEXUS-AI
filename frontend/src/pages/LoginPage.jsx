@@ -2,7 +2,7 @@
  * Dedicated Sign-In page (/login) preserving the existing Nexus AI auth card
  * without altering its fields, behavior, or dark-neon styling.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -10,17 +10,83 @@ import Footer from '../components/Layout/Footer';
 import { useToast } from '../components/Common/Toast';
 import GlassBackdrop from '../components/Common/GlassBackdrop';
 
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const googleBtnRef = useRef(null);
+  const rememberRef = useRef(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    rememberRef.current = rememberMe;
+  }, [rememberMe]);
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return undefined;
+
+    let cancelled = false;
+    let pollTimer = null;
+
+    const initGoogleButton = () => {
+      if (cancelled) return;
+      const gsi = window.google?.accounts?.id;
+      if (!gsi || !googleBtnRef.current) {
+        pollTimer = setTimeout(initGoogleButton, 250);
+        return;
+      }
+
+      gsi.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (response) => {
+          if (!response?.credential) {
+            setError('Google sign-in did not return a credential.');
+            return;
+          }
+          setError('');
+          setSubmitting(true);
+          try {
+            const data = await loginWithGoogle(response.credential, rememberRef.current);
+            const welcomeMsg = data.isNewUser
+              ? `Welcome ${data.user.name}! Account created with Employee role.`
+              : `Signed in as ${data.user.name} (${data.user.role})`;
+            showToast(welcomeMsg, 'success');
+            navigate('/dashboard');
+          } catch (err) {
+            setError(err.message || 'Google sign-in failed.');
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      });
+
+      googleBtnRef.current.innerHTML = '';
+      gsi.renderButton(googleBtnRef.current, {
+        theme: 'filled_black',
+        size: 'large',
+        shape: 'pill',
+        text: 'signin_with',
+        width: 396,
+      });
+      setGoogleReady(true);
+    };
+
+    initGoogleButton();
+
+    return () => {
+      cancelled = true;
+      if (pollTimer) clearTimeout(pollTimer);
+    };
+  }, [loginWithGoogle, navigate, showToast]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -209,9 +275,22 @@ export default function LoginPage() {
             <div style={{ flex: 1, height: 1, background: 'rgba(56, 189, 248, 0.16)' }} />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+          {GOOGLE_CLIENT_ID && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                marginBottom: 10,
+                minHeight: googleReady ? 44 : 0,
+              }}
+            >
+              <div ref={googleBtnRef} />
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: GOOGLE_CLIENT_ID ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', gap: 10 }}>
             {[
-              { name: 'Google', symbol: 'G' },
+              ...(!GOOGLE_CLIENT_ID ? [{ name: 'Google', symbol: 'G' }] : []),
               { name: 'Microsoft', symbol: '⊞' },
               { name: 'GitHub', symbol: '⌘' },
             ].map((provider) => (
@@ -220,10 +299,16 @@ export default function LoginPage() {
                 type="button"
                 className="btn-outline"
                 style={{ justifyContent: 'center', fontWeight: 700, fontSize: '1rem', padding: '10px' }}
-                title={`${provider.name} (visual placeholder)`}
+                title={
+                  provider.name === 'Google'
+                    ? 'Google Sign-In (set VITE_GOOGLE_CLIENT_ID in frontend/.env)'
+                    : `${provider.name} (visual placeholder)`
+                }
                 onClick={() =>
                   showToast(
-                    `${provider.name} SSO is visual-only in this build. Please sign in with email and password.`,
+                    provider.name === 'Google'
+                      ? 'Set VITE_GOOGLE_CLIENT_ID in frontend/.env and GOOGLE_CLIENT_ID in backend/.env to enable Google Sign-In.'
+                      : `${provider.name} SSO is visual-only in this build. Please sign in with email and password.`,
                     'info'
                   )
                 }

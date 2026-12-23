@@ -44,6 +44,7 @@ const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   allowedOrigins: parseAllowedOrigins(),
   uploadDir: resolveUploadDir(process.env.UPLOAD_DIR),
+  googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   powerBi: {
     clientId: (process.env.POWERBI_CLIENT_ID || '').trim(),
     clientSecret: (process.env.POWERBI_CLIENT_SECRET || '').trim(),
